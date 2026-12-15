@@ -1,0 +1,117 @@
+name: Dev build (Sticky)
+
+on:
+  push:
+    branches: [dev]
+    paths-ignore:
+      - 'docs/**'
+      - '**/docs/**'
+      - '**.md'
+      - 'LICENSE'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-sticky:
+    name: Build gh_release_sticky
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          fetch-depth: 2
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "latest"
+          enable-cache: false
+
+      - name: Install PlatformIO Core
+        run: |
+          uv pip install --system -U https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.19.zip
+          uv pip install --system -U "littlefs-python>=0.16.0" "fatfs-ng>=0.1.14" "pyyaml>=6.0.2" \
+            "rich-click>=1.8.6" "zopfli>=0.2.2" "intelhex>=2.3.0" "rich>=14.0.0" "urllib3<2" \
+            "cryptography>=45.0.3" "certifi>=2025.8.3" "ecdsa>=0.19.1" "bitstring>=4.3.1" \
+            "reedsolo>=1.5.3,<1.8" "esp-idf-size>=2.0.0" "esp-coredump>=1.14.0"
+
+      - name: Cache PlatformIO packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-v3-${{ runner.os }}-crossplay-sticky-${{ hashFiles('platformio.ini', 'scripts/patch_pioarduino_cache.py') }}
+          restore-keys: pio-v3-${{ runner.os }}-crossplay-sticky-
+
+      - name: Pin pioarduino core inside the platform penv
+        run: |
+          set -euo pipefail
+          # custom_sdkconfig envs run a nested `pio run` from ~/.platformio/penv;
+          # keep its core on the same version as the outer core (see
+          # rezhajulio/crosspoint-reader dev-build for the SCons failure mode).
+          pio pkg install -e gh_release_sticky
+          uv pip install --python ~/.platformio/penv/bin/python "pioarduino==6.1.19"
+          ~/.platformio/penv/bin/pio --version
+
+      - name: Build Sticky firmware
+        run: |
+          set -euo pipefail
+          pio run -e gh_release_sticky | tee pio.log
+
+      - name: Prepare firmware artifact
+        id: artifact
+        run: |
+          set -euo pipefail
+          short_sha="${GITHUB_SHA::7}"
+          echo "short_sha=${short_sha}" >> "$GITHUB_OUTPUT"
+          cp .pio/build/gh_release_sticky/firmware.bin "firmware-sticky-${short_sha}.bin"
+          cp "firmware-sticky-${short_sha}.bin" crossplay-sticky-dev.bin
+          cp .pio/build/gh_release_sticky/partitions.bin "partition-table-sticky-dualboot-v3-${short_sha}.bin"
+          sha256sum "firmware-sticky-${short_sha}.bin" crossplay-sticky-dev.bin \
+            "partition-table-sticky-dualboot-v3-${short_sha}.bin" | tee SHA256SUMS.txt
+          ls -lh "firmware-sticky-${short_sha}.bin"
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: firmware-sticky-${{ steps.artifact.outputs.short_sha }}
+          path: firmware-sticky-${{ steps.artifact.outputs.short_sha }}.bin
+          if-no-files-found: error
+
+      # Rolling prerelease with the raw .bin (not the artifact zip, which
+      # must never be flashed). Replaced on every dev push.
+      - name: Publish dev-latest prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          short_sha="${{ steps.artifact.outputs.short_sha }}"
+          cat > release-notes.md <<NOTES
+          Rolling dev build of CrossPlay for the reTerminal Sticky, dual boot
+          with Muse Gadget firmware in app1 (partition table v3).
+          Commit: ${GITHUB_SHA}
+
+          Do NOT flash this before the one-time table v3 migration
+          (docs/dual-boot-sticky.md): the image is ~7.4MB and does not fit
+          the v2 6.25MB app0 slot.
+
+          After migration, flash the raw .bin app-only to app0 (0x10000),
+          baud 230400:
+
+              esptool --chip esp32s3 -p PORT -b 230400 write-flash 0x10000 crossplay-sticky-dev.bin
+
+          Do NOT flash the CI artifact zip; download the .bin asset from
+          this release. OTA/SD update from the device is guard-blocked in
+          dual boot (it would overwrite the Muse slot); update manually.
+          NOTES
+          gh release delete dev-latest --yes --cleanup-tag 2>/dev/null || true
+          gh release create dev-latest \
+            "firmware-sticky-${short_sha}.bin" crossplay-sticky-dev.bin \
+            "partition-table-sticky-dualboot-v3-${short_sha}.bin" SHA256SUMS.txt \
+            --prerelease --target "$GITHUB_SHA" \
+            --title "CrossPlay Sticky dev (${short_sha})" \
+            --notes-file release-notes.md

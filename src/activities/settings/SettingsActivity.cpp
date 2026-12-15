@@ -562,7 +562,7 @@ void SettingsActivity::toggleSelectedSetting() {
           }
           const char* const done[] = {tr(STR_OK_BUTTON)};
           optionPopup.showMessage(tr(STR_SWITCH_FIRMWARE), tr(STR_ERROR_GENERAL_FAILURE), done, 1, 0, nullptr);
-          redrawPopupBackground = true;
+          requestUpdate();
         });
         break;
       }

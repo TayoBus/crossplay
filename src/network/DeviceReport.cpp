@@ -323,6 +323,8 @@ const char* otaErrorName(const int otaUpdaterError) {
       return "wrong_device";
     case OtaUpdater::TOO_LARGE_ERROR:
       return "too_large";
+    case OtaUpdater::FOREIGN_SLOT_ERROR:
+      return "foreign_slot";
   }
   return "unknown";
 }
@@ -362,6 +364,8 @@ const char* flashErrorName(const int firmwareFlashResult) {
       return "bad_size";
     case Result::NO_PARTITION:
       return "no_partition";
+    case Result::FOREIGN_SLOT:
+      return "foreign_slot";
     case Result::ERASE_FAIL:
     case Result::WRITE_FAIL:
     case Result::OTADATA_FAIL:

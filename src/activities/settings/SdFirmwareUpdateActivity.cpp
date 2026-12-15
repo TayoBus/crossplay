@@ -14,6 +14,7 @@
 #include "fontIds.h"
 #include "network/DeviceReport.h"
 #include "network/FirmwareFlasher.h"
+#include "network/OtaBootSwitch.h"
 #include "network/UpdateSlot.h"
 
 namespace {
@@ -99,6 +100,15 @@ bool SdFirmwareUpdateActivity::validateFirmware() {
     LOG_ERR("FW", "no next-update partition available");
     errorMessage = tr(STR_INVALID_FIRMWARE);
     noteRefused("no_partition");
+    return false;
+  }
+  // Dual boot: refuse before confirmation if the destination slot holds a
+  // different firmware; flashing would destroy it.
+  char foreignName[33] = {};
+  if (ota_boot::slotHoldsForeignFirmware(dest, foreignName, sizeof(foreignName))) {
+    LOG_ERR("FW", "SD update refused: slot %s holds foreign firmware '%s'", dest->label, foreignName);
+    errorMessage = tr(STR_UPDATE_FOREIGN_SLOT);
+    noteRefused("foreign_slot");
     return false;
   }
   const size_t partitionLimit = dest->size;
@@ -197,7 +207,9 @@ void SdFirmwareUpdateActivity::performUpdate() {
     // BAD_CHIP / WRONG_BOARD here is the TOCTOU re-validation catching a
     // wrong-device image the pre-confirmation pass missed (e.g. the SD card
     // was swapped).
-    errorMessage = result == firmware_flash::Result::BAD_CHIP || result == firmware_flash::Result::WRONG_BOARD
+    errorMessage = result == firmware_flash::Result::FOREIGN_SLOT
+                       ? tr(STR_UPDATE_FOREIGN_SLOT)
+                       : result == firmware_flash::Result::BAD_CHIP || result == firmware_flash::Result::WRONG_BOARD
                        ? tr(STR_FIRMWARE_WRONG_DEVICE)
                        : tr(STR_FIRMWARE_WRITE_FAILED);
     RenderLock lock(*this);

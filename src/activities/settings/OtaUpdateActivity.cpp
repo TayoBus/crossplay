@@ -201,9 +201,10 @@ void OtaUpdateActivity::runUpdateInstall() {
     devreport::noteOtaFailed(devreport::otaErrorName(res));
     {
       RenderLock lock(*this);
-      failedDetail = res == OtaUpdater::WRONG_DEVICE_ERROR ? tr(STR_FIRMWARE_WRONG_DEVICE)
-                     : res == OtaUpdater::TOO_LARGE_ERROR  ? tr(STR_FIRMWARE_TOO_LARGE)
-                                                           : nullptr;
+      failedDetail = res == OtaUpdater::WRONG_DEVICE_ERROR    ? tr(STR_FIRMWARE_WRONG_DEVICE)
+                     : res == OtaUpdater::TOO_LARGE_ERROR     ? tr(STR_FIRMWARE_TOO_LARGE)
+                     : res == OtaUpdater::FOREIGN_SLOT_ERROR  ? tr(STR_UPDATE_FOREIGN_SLOT)
+                                                              : nullptr;
       state = FAILED;
     }
     requestUpdate();

@@ -1,0 +1,14 @@
+# Name,   Type, SubType, Offset,  Size, Flags
+#
+# Dual-boot table v3 for the reTerminal Sticky: CrossPlay in app0, Muse
+# Gadget firmware in app1. Identical to partitions.csv (two 7.94MB slots)
+# except the former coredump slot at 0xFF0000 is muse_nvs, Muse's isolated
+# NVS, so a full CrossPlay image/table flash never relabels it as coredump.
+# nvs, otadata and muse_nvs keep their v2 offsets, so Muse's token and
+# pairing survive the v2 -> v3 migration. Sticky envs only; other boards
+# keep partitions.csv.
+nvs,      data, nvs,     0x9000,  0x5000,
+otadata,  data, ota,     0xe000,  0x2000,
+app0,     app,  ota_0,   0x10000, 0x7F0000,
+app1,     app,  ota_1,   0x800000,0x7F0000,
+muse_nvs, data, nvs,     0xFF0000,0x10000,

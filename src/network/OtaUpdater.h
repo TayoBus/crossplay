@@ -23,6 +23,7 @@ class OtaUpdater {
     OOM_ERROR,
     WRONG_DEVICE_ERROR,
     TOO_LARGE_ERROR,
+    FOREIGN_SLOT_ERROR,  // other slot holds a different firmware (dual boot)
   };
 
   size_t getOtaSize() const { return otaSize; }

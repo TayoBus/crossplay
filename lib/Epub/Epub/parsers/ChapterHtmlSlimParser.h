@@ -63,6 +63,8 @@ class ChapterHtmlSlimParser {
   uint16_t viewportHeight;
   bool hyphenationEnabled;
   bool focusReadingEnabled;
+  bool guideDotsEnabled = false;
+  bool forceParagraphIndents = false;
   const CssParser* cssParser;
   bool embeddedStyle;
   uint8_t imageRendering;
@@ -334,6 +336,8 @@ class ChapterHtmlSlimParser {
     wordSpacingPercent = wordPercent;
   }
   void setParagraphIndentSpaces(const uint8_t spaces) { paragraphIndentSpaces = spaces; }
+  void setGuideDotsEnabled(const bool enabled) { guideDotsEnabled = enabled; }
+  void setForceParagraphIndents(const bool enabled) { forceParagraphIndents = enabled; }
 
   // One-shot parse: builds every page before returning (begin + step* + finish).
   bool parseAndBuildPages();

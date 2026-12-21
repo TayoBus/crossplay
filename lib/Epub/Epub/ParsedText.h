@@ -91,6 +91,8 @@ class ParsedText {
   uint8_t paragraphIndentSpaces;
   bool hyphenationEnabled;
   bool focusReadingEnabled;
+  bool guideDotsEnabled;
+  bool forceParagraphIndents;
   bool isNaturalAlign;
   bool hasRtlWord;
   bool droppedWords = false;
@@ -138,11 +140,14 @@ class ParsedText {
 
  public:
   explicit ParsedText(const bool hyphenationEnabled = false, const bool focusReadingEnabled = false,
-                      const BlockStyle& blockStyle = BlockStyle(), const uint8_t paragraphIndentSpaces = 2)
+                      const BlockStyle& blockStyle = BlockStyle(), const uint8_t paragraphIndentSpaces = 2,
+                      const bool guideDotsEnabled = false, const bool forceParagraphIndents = false)
       : blockStyle(blockStyle),
         paragraphIndentSpaces(paragraphIndentSpaces),
         hyphenationEnabled(hyphenationEnabled),
         focusReadingEnabled(focusReadingEnabled),
+        guideDotsEnabled(guideDotsEnabled),
+        forceParagraphIndents(forceParagraphIndents),
         isNaturalAlign(false),
         hasRtlWord(false) {}
   ~ParsedText() = default;

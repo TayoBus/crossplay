@@ -761,8 +761,13 @@ int ParsedText::resolveFirstLineIndent(const bool isFirstLine, const GfxRenderer
     return 0;
   }
   if (blockStyle.textIndentDefined && blockStyle.textIndent < 0) return blockStyle.textIndent;
-  if (paragraphIndentSpaces == 0) return 0;
-  return scaleSpace(renderer.getSpaceWidth(fontId, EpdFontFamily::REGULAR), wordSpacingPercent) * paragraphIndentSpaces;
+  // Force Paragraph Indents (CrossInk port): a paragraph always starts indented,
+  // even when the indentation setting is 0/off, so books whose publisher CSS
+  // omits text-indent do not render as walls of text. An explicit larger
+  // indentation setting still wins; hanging (negative) indents above are kept.
+  const int spaces = forceParagraphIndents ? std::max<int>(paragraphIndentSpaces, 2) : paragraphIndentSpaces;
+  if (spaces == 0) return 0;
+  return scaleSpace(renderer.getSpaceWidth(fontId, EpdFontFamily::REGULAR), wordSpacingPercent) * spaces;
 }
 // Consumes data to minimize memory usage
 void ParsedText::layoutAndExtractLines(const GfxRenderer& renderer, const int fontId, const uint16_t viewportWidth,
@@ -1893,6 +1898,8 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
       droppedWords = true;
       return;
     }
+    block->setGuideDots(guideDotsEnabled);
+    block->setGuideDots(guideDotsEnabled);
     processLine(std::move(block), lineVisibleOffset);
     return;
   }
@@ -1924,5 +1931,6 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
     droppedWords = true;  // see the non-focus branch above
     return;
   }
+  block->setGuideDots(guideDotsEnabled);
   processLine(std::move(block), lineVisibleOffset);
 }

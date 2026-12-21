@@ -62,6 +62,7 @@ class TextBlock final : public Block {
   uint16_t paragraphStartWord = UINT16_MAX;  // Visual index of the paragraph's first logical word.
   uint16_t textBytes = 0;                    // total size of the text region, including NULs
   bool focusPresent = false;
+  bool guideDots = false;  // Guide Dots: middle dot between words (CrossInk port)
   bool isValid = true;
   // The ONLY allocation: makeUniqueNoThrow, so OOM yields an invalid block
   // instead of abort() (bare new is not nothrow with -fno-exceptions).
@@ -102,6 +103,7 @@ class TextBlock final : public Block {
   TextBlock& operator=(const TextBlock&) = delete;
 
   void setBlockStyle(const BlockStyle& blockStyle) { this->blockStyle = blockStyle; }
+  void setGuideDots(const bool enabled) { guideDots = enabled; }
   const BlockStyle& getBlockStyle() const { return blockStyle; }
   // The font this line was laid out in: a CSS font-size override, else the section font.
   int blockFontId(const int sectionFontId) const { return blockStyle.fontId ? blockStyle.fontId : sectionFontId; }

@@ -24,6 +24,8 @@ struct ReaderRenderSpec {
   bool embeddedStyle = true;
   uint8_t imageRendering = 0;
   bool focusReadingEnabled = false;
+  bool guideDotsEnabled = false;
+  bool forceParagraphIndents = false;
 };
 
 // Stable signature for clipping anchors. Page-local word ordinals are valid
@@ -49,5 +51,8 @@ inline uint32_t readerRenderSpecSignature(const ReaderRenderSpec& spec) {
   mix(spec.embeddedStyle);
   mix(spec.imageRendering);
   mix(spec.focusReadingEnabled);
+  mix(spec.guideDotsEnabled);
+  mix(spec.forceParagraphIndents);
+  mix(spec.paragraphIndentSpaces);
   return signature == 0 ? 1 : signature;
 }

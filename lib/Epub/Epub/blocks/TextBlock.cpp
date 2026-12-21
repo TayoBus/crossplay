@@ -320,6 +320,22 @@ void TextBlock::render(const GfxRenderer& renderer, const int sectionFontId, con
   // not once per word.
   const int rubyShift = getRubyShift(ascender);
 
+  // Guide Dots (CrossInk port): a middle dot centred in the gap between
+  // consecutive words. Render-time only -- layout is unchanged, so the dot
+  // sits in the existing word space. Attached boundaries (punctuation, hyphen
+  // parts, ruby) have kerning-only gaps and fall under the threshold.
+  const int guideDotWidth = guideDots ? renderer.getTextAdvanceX(fontId, "\xc2\xb7", EpdFontFamily::REGULAR, 0) : 0;
+  const int guideDotY = y + rubyShift + (ascender - renderer.getFontAscenderSize(fontId));
+  if (guideDots && scanning) {
+    renderer.drawText(fontId, 0, 0, "\xc2\xb7", true);  // warm the glyph, cf. ruby above
+  }
+  struct PrevWord {
+    int x = 0;
+    int width = 0;
+    EpdFontFamily::Style style = EpdFontFamily::REGULAR;
+    const char* text = nullptr;
+  } prevWord;
+
   for (uint16_t i = 0; i < numWords; i++) {
     const char* word = wordText(i);
     const int wordX = xposArr[i] + x;
@@ -395,6 +411,31 @@ void TextBlock::render(const GfxRenderer& renderer, const int sectionFontId, con
           }
         }
       }
+    }
+
+    if (guideDots && !scanning) {
+      const int curWidth = renderer.getTextAdvanceX(wordFont, word, currentStyle, tracking, baseDir,
+                                                    GfxRenderer::TextMeasureMode::Rendered);
+      if (prevWord.text) {
+        // Interval math: stored order is visual for BiDi-reordered lines but
+        // logical (x decreasing) for plain RTL, so i-1 is not always left.
+        const int gapStart = std::min(prevWord.x + prevWord.width, drawX + curWidth);
+        const int gapEnd = std::max(prevWord.x, drawX);
+        const int gap = gapEnd - gapStart;
+        const auto skipStyle = static_cast<EpdFontFamily::Style>(
+            EpdFontFamily::SUP | EpdFontFamily::SUB | EpdFontFamily::RUBY_CONTINUE | EpdFontFamily::STRIKETHROUGH);
+        const auto isEmSpace = [](const char* t) {
+          return static_cast<uint8_t>(t[0]) == 0xE2 && static_cast<uint8_t>(t[1]) == 0x80 &&
+                 static_cast<uint8_t>(t[2]) == 0x83;
+        };
+        const bool skip = (prevWord.style & skipStyle) != 0 || (currentStyle & skipStyle) != 0 ||
+                          prevWord.text[0] == ' ' || word[0] == ' ' || isEmSpace(prevWord.text) || isEmSpace(word);
+        if (!skip && gap >= std::max(3, guideDotWidth - 1)) {
+          renderer.drawText(fontId, gapStart + (gap - guideDotWidth) / 2, guideDotY, "\xc2\xb7", true,
+                            EpdFontFamily::REGULAR, BidiUtils::BidiBaseDir::AUTO, 0);
+        }
+      }
+      prevWord = {drawX, curWidth, currentStyle, word};
     }
 
     if (scanning) {
@@ -498,6 +539,8 @@ bool TextBlock::serialize(HalFile& file) const {
   serialization::writePod(file, blockStyle.directionDefined);
   serialization::writePod(file, blockStyle.characterSpacing);
   serialization::writePod(file, blockStyle.fontId);
+
+  serialization::writePod(file, static_cast<uint8_t>(guideDots ? 1 : 0));
 
   // Per-word fonts: a flag, then the font table and one slot per word.
   const uint8_t hasWordFonts = wordFontData ? 1 : 0;
@@ -612,6 +655,14 @@ std::unique_ptr<TextBlock> TextBlock::deserialize(HalFile& file) {
   serialization::readPod(file, blockStyle.directionDefined);
   serialization::readPod(file, blockStyle.characterSpacing);
   serialization::readPod(file, blockStyle.fontId);
+
+  uint8_t guideDotsFlag = 0;
+  serialization::readPod(file, guideDotsFlag);
+  if (guideDotsFlag > 1) {
+    LOG_ERR("TXB", "Deserialization failed: bad guide dots flag %u", guideDotsFlag);
+    return nullptr;
+  }
+  block->guideDots = guideDotsFlag != 0;
 
   uint8_t hasWordFonts = 0;
   serialization::readPod(file, hasWordFonts);

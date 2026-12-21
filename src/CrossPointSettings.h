@@ -387,6 +387,11 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t embeddedStyle = 1;
   // Focus Reading - emphasizes the first part of words with bold
   uint8_t focusReadingEnabled = 0;
+  // Guide Dots - places a middle dot between words to guide the eye (CrossInk port)
+  uint8_t guideDotsEnabled = 0;
+  // Force Paragraph Indents - indent every paragraph even when indentation is
+  // set to 0, so books without paragraph breaks do not render as walls of text
+  uint8_t forceParagraphIndents = 0;
   uint8_t readerMenuStyle = READER_MENU_LIST;
   // SD card font family name (empty = use built-in fontFamily)
   char sdFontFamilyName[32] = "";

@@ -7,6 +7,7 @@ Release environments are unaffected; they set CROSSPOINT_VERSION in the ini.
 """
 
 import configparser
+import datetime
 import os
 import subprocess
 import sys
@@ -68,33 +69,63 @@ def get_base_version(project_dir):
     return config.get("crosspoint", "version")
 
 
-def inject_version(env):
-    # Only applies to development environments; release envs set the
-    # version via build_flags in platformio.ini and are unaffected.
-    # FORK CHANGE: upstream lists 'sticky' here too; this fork's [env:sticky]
-    # defines CROSSPOINT_VERSION in the ini like [env:x4pro], and a second
-    # definition from here is fatal in the ESP-IDF component builds (-Werror
-    # on the redefinition; see the x4pro_common comment in platformio.ini).
-    if env["PIOENV"] not in ("default",):
-        return
+def get_git_full_sha(project_dir):
+    return run_git_value(project_dir, ["rev-parse", "HEAD"], "full SHA")
 
+
+def get_build_date():
+    # UTC ISO-8601, the same shape the release manifest's built_at uses, so
+    # the dual-boot update screen can compare the two as strings. The env
+    # override keeps reproducible-build setups in control of the stamp.
+    override = os.environ.get("CROSSPLAY_BUILD_DATE", "").strip()
+    if override:
+        return "".join(c for c in override if c not in '"\\')
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def inject_version(env):
     project_dir = env["PROJECT_DIR"]
-    base_version = get_base_version(project_dir)
-    branch = get_git_branch(project_dir)
-    short_sha = get_git_short_sha(project_dir)
-    version_string = f"{base_version}-dev-{branch}-{short_sha}"
+
+    # Dual-boot OTA: every env embeds the full commit and build date, but
+    # only into translation units that name the macros (today just
+    # src/network/DualBootUpdate.cpp), so the rest of the tree stays cached
+    # across commits and the date stamp rebuilds one file, not the world.
+    full_sha = get_git_full_sha(project_dir)
+    build_date = get_build_date()
+
+    # The version string itself only applies to development environments;
+    # release envs set it via build_flags in platformio.ini and are
+    # unaffected. FORK CHANGE: upstream lists 'sticky' here too; this fork's
+    # [env:sticky] defines CROSSPOINT_VERSION in the ini like [env:x4pro],
+    # and a second definition from here is fatal in the ESP-IDF component
+    # builds (-Werror on the redefinition; see the x4pro_common comment in
+    # platformio.ini).
+    version_string = None
+    if env["PIOENV"] in ("default",):
+        base_version = get_base_version(project_dir)
+        branch = get_git_branch(project_dir)
+        short_sha = get_git_short_sha(project_dir)
+        version_string = f"{base_version}-dev-{branch}-{short_sha}"
 
     def add_version(build_env, node):
-        # Only these translation units depend on Git metadata. Keep library and
-        # reader objects reusable when the branch or commit changes.
-        if b"CROSSPOINT_VERSION" not in node.srcnode().get_contents():
+        contents = node.srcnode().get_contents()
+        defines = []
+        if version_string is not None and b"CROSSPOINT_VERSION" in contents:
+            defines.append(("CROSSPOINT_VERSION", f'\\"{version_string}\\"'))
+        if b"CROSSPLAY_BUILD_COMMIT" in contents:
+            defines.append(("CROSSPLAY_BUILD_COMMIT", f'\\"{full_sha}\\"'))
+        if b"CROSSPLAY_BUILD_DATE" in contents:
+            defines.append(("CROSSPLAY_BUILD_DATE", f'\\"{build_date}\\"'))
+        if not defines:
             return node
         version_env = build_env.Clone()
-        version_env.Append(CPPDEFINES=[("CROSSPOINT_VERSION", f'\\"{version_string}\\"')])
+        version_env.Append(CPPDEFINES=defines)
         return version_env.Object(node)
 
     env.AddBuildMiddleware(add_version)
-    print(f"CrossPlay build version: {version_string}")
+    if version_string is not None:
+        print(f"CrossPlay build version: {version_string}")
+    print(f"CrossPlay build commit: {full_sha} date: {build_date}")
 
 
 # PlatformIO/SCons entry point — Import and env are SCons builtins injected at runtime.

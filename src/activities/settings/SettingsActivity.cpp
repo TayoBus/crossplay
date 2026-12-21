@@ -23,6 +23,7 @@
 #include "ClockSettingsActivity.h"
 #include "CrossPointSettings.h"
 #include "DeveloperModeActivity.h"
+#include "DualBootUpdateActivity.h"
 #include "FontDownloadActivity.h"
 #include "HomeButtonSettingsActivity.h"
 #include "KOReaderSettingsActivity.h"
@@ -273,6 +274,9 @@ void SettingsActivity::rebuildSettings() {
     std::string otherName;
     if (otherFirmwareSlot(otherName)) {
       addAction(SettingsSection::General, StrId::STR_SWITCH_FIRMWARE, SettingAction::SwitchFirmware);
+      // Dual-boot OTA: stage this fork's dev-latest build on SD for the
+      // neighbour firmware to apply (stock OTA above stays guard-blocked).
+      addAction(SettingsSection::General, StrId::STR_DUALBOOT_UPDATE, SettingAction::DualBootUpdate);
     }
   }
   addAction(SettingsSection::General, StrId::STR_ABOUT, SettingAction::About);
@@ -576,6 +580,9 @@ void SettingsActivity::toggleSelectedSetting() {
         });
         break;
       }
+      case SettingAction::DualBootUpdate:
+        startActivityForResult(std::make_unique<DualBootUpdateActivity>(renderer, mappedInput), resultHandler);
+        break;
       case SettingAction::DownloadFonts:
         startActivityForResult(std::make_unique<FontDownloadActivity>(renderer, mappedInput),
                                [this](const ActivityResult&) {

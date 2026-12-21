@@ -71,8 +71,15 @@ jobs:
           cp .pio/build/gh_release_sticky/firmware.bin "firmware-sticky-${short_sha}.bin"
           cp "firmware-sticky-${short_sha}.bin" crossplay-sticky-dev.bin
           cp .pio/build/gh_release_sticky/partitions.bin "partition-table-sticky-dualboot-v3-${short_sha}.bin"
+          # Dual-boot OTA phase 0: the device fetches manifest.json from the
+          # stable dev-latest download URL, validates it, then stages the
+          # .bin on SD for the neighbour firmware to write. Schema and
+          # rationale: scripts_local/make_dev_manifest.py.
+          python3 scripts_local/make_dev_manifest.py \
+            --bin crossplay-sticky-dev.bin --commit "$GITHUB_SHA" --out manifest.json
+          cat manifest.json
           sha256sum "firmware-sticky-${short_sha}.bin" crossplay-sticky-dev.bin \
-            "partition-table-sticky-dualboot-v3-${short_sha}.bin" | tee SHA256SUMS.txt
+            "partition-table-sticky-dualboot-v3-${short_sha}.bin" manifest.json | tee SHA256SUMS.txt
           ls -lh "firmware-sticky-${short_sha}.bin"
 
       - name: Upload firmware artifact
@@ -105,13 +112,16 @@ jobs:
               esptool --chip esp32s3 -p PORT -b 230400 write-flash 0x10000 crossplay-sticky-dev.bin
 
           Do NOT flash the CI artifact zip; download the .bin asset from
-          this release. OTA/SD update from the device is guard-blocked in
-          dual boot (it would overwrite the Muse slot); update manually.
+          this release. Stock OTA/SD update from the device is guard-blocked
+          in dual boot (it would overwrite the Muse slot). Settings ->
+          Dual-boot update stages this build on the SD card (verified
+          against manifest.json) for Muse to apply; manual esptool flashing
+          above remains the fallback.
           NOTES
           gh release delete dev-latest --yes --cleanup-tag 2>/dev/null || true
           gh release create dev-latest \
             "firmware-sticky-${short_sha}.bin" crossplay-sticky-dev.bin \
-            "partition-table-sticky-dualboot-v3-${short_sha}.bin" SHA256SUMS.txt \
+            "partition-table-sticky-dualboot-v3-${short_sha}.bin" SHA256SUMS.txt manifest.json \
             --prerelease --target "$GITHUB_SHA" \
             --title "CrossPlay Sticky dev (${short_sha})" \
             --notes-file release-notes.md

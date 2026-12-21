@@ -27,6 +27,7 @@ enum class SettingAction {
   CheckForUpdates,
   SdFirmwareUpdate,
   SwitchFirmware,
+  DualBootUpdate,
   Language,
   DownloadFonts,
   TextSettings,

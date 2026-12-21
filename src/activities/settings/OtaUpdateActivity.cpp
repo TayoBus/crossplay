@@ -162,6 +162,14 @@ void OtaUpdateActivity::render(RenderLock&&) {
     renderer.drawCenteredText(UI_10_FONT_ID, top, tr(STR_UPDATE_FAILED), true, EpdFontFamily::BOLD);
     if (failedDetail != nullptr) {
       renderer.drawCenteredText(UI_10_FONT_ID, top + height + metrics.verticalSpacing, failedDetail);
+      // Dual boot: the refusal stands, but point at the path that works.
+      if (failedDetail == tr(STR_UPDATE_FOREIGN_SLOT)) {
+        const int hintY = top + 2 * (height + metrics.verticalSpacing);
+        const Rect hintBounds{metrics.contentSidePadding, hintY, pageWidth - metrics.contentSidePadding * 2,
+                              pageHeight - hintY};
+        UITheme::drawCenteredWrappedText(renderer, hintBounds, UI_10_FONT_ID, tr(STR_DUALBOOT_HINT), 3, true,
+                                         EpdFontFamily::REGULAR, UITheme::TextVerticalAlignment::TOP);
+      }
     }
     const auto labels = mappedInput.mapLabels(tr(STR_BACK), "", "", "");
     GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);

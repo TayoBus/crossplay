@@ -215,7 +215,11 @@ enum SleepScreenMode : uint8_t {
   kSleepMinimal = 10,
   kSleepMinimalStats = 11,
   kSleepDashboard = 12,
-  kSleepModeCount = 13,
+  // Dashboard-variant themes' sleep screens.
+  kSleepEditorial = 13,
+  kSleepStats = 14,
+  kSleepPoster = 15,
+  kSleepModeCount = 16,
 };
 
 // True when SleepActivity would draw /sleep.bmp for this combination.

@@ -39,6 +39,8 @@ themes["lyra3"] = metrics("../../src/components/themes/lyra/Lyra3CoversTheme.h",
 themes["roundedraff"] = metrics("../../src/components/themes/roundedraff/RoundedRaffTheme.h")
 themes["minimal"] = metrics("../../src/components/themes/minimal/MinimalTheme.h", themes["lyra"])
 themes["dashboard"] = metrics("../../src/components/themes/dashboard/DashboardTheme.h", themes["minimal"])
+for variant in ["editorial", "stats", "poster"]:
+    themes[variant] = metrics("../../src/components/themes/dashboardvariants/DashboardVariantTheme.h", themes["dashboard"])
 need = ["homeTopPadding", "homeCoverTileHeight", "homeMenuTopOffset", "verticalSpacing", "menuRowHeight",
         "menuSpacing", "contentSidePadding"]
 print("struct ThemeMetrics { const char* name; int topPadding, tile, menuOffset, verticalSpacing, rowHeight, rowGap, side; };")

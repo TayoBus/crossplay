@@ -24,6 +24,9 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
     values[CrossPointSettings::MINIMAL_SLEEP] = StrId::STR_THEME_MINIMAL;
     values[CrossPointSettings::MINIMAL_STATS_SLEEP] = StrId::STR_THEME_MINIMAL_STATS;
     values[CrossPointSettings::DASHBOARD_SLEEP] = StrId::STR_THEME_DASHBOARD;
+    values[CrossPointSettings::EDITORIAL_SLEEP] = StrId::STR_THEME_EDITORIAL;
+    values[CrossPointSettings::STATS_SLEEP] = StrId::STR_THEME_STATS;
+    values[CrossPointSettings::POSTER_SLEEP] = StrId::STR_THEME_POSTER;
     return values;
   }();
   static constexpr auto STATUS_BAR_CLOCK_VALUES = [] {

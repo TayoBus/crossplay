@@ -217,6 +217,12 @@ const char* sleepScreenModeName(const uint8_t sleepScreenMode) {
       return "Minimal Stats";
     case kSleepDashboard:
       return "Dashboard";
+    case kSleepEditorial:
+      return "Editorial";
+    case kSleepStats:
+      return "Stats";
+    case kSleepPoster:
+      return "Poster";
     default:
       return "Unknown";
   }
@@ -279,6 +285,12 @@ const char* modeTakeoverNote(const uint8_t previousMode) {
       return "Was Minimal Stats, now Custom.";
     case kSleepDashboard:
       return "Was Dashboard, now Custom.";
+    case kSleepEditorial:
+      return "Was Editorial, now Custom.";
+    case kSleepStats:
+      return "Was Stats, now Custom.";
+    case kSleepPoster:
+      return "Was Poster, now Custom.";
     default:
       return nullptr;
   }

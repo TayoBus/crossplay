@@ -289,6 +289,9 @@ inline std::vector<std::pair<StrId, uint8_t>> homeThemeOptions() {
   if (UITheme::supportsCoverGrid()) options.push_back({StrId::STR_THEME_COVER_GRID, CrossPointSettings::COVER_GRID});
   options.push_back({StrId::STR_THEME_MINIMAL, CrossPointSettings::MINIMAL});
   options.push_back({StrId::STR_THEME_DASHBOARD, CrossPointSettings::DASHBOARD});
+  options.push_back({StrId::STR_THEME_EDITORIAL, CrossPointSettings::EDITORIAL});
+  options.push_back({StrId::STR_THEME_STATS, CrossPointSettings::STATS});
+  options.push_back({StrId::STR_THEME_POSTER, CrossPointSettings::POSTER});
   return options;
 }
 

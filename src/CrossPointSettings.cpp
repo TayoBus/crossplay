@@ -273,7 +273,7 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc) {
                                      : (doc["doubleClickPwrLight"] | (uint8_t)1) ? (uint8_t)PWR_FRONTLIGHT
                                                                                  : (uint8_t)IGNORE;
   doublePwrBtn = clamp(doc["doublePwrBtn"] | legacyDoublePwrBtn, (uint8_t)SHORT_PWRBTN_COUNT, defaultDoublePwrBtn());
-  uiTheme = clamp(doc["uiTheme"] | (uint8_t)LYRA, (uint8_t)(DASHBOARD + 1), (uint8_t)LYRA);
+  uiTheme = clamp(doc["uiTheme"] | (uint8_t)LYRA, (uint8_t)(POSTER + 1), (uint8_t)LYRA);
   if (BoardConfig::hasHomeKey() && doc["homeButtonLongPressAction"].isNull() &&
       !doc["longPressMenuFunction"].isNull()) {
     static constexpr HomeButtonAction LEGACY[] = {HomeButtonAction::Sync,       HomeButtonAction::Ignore,

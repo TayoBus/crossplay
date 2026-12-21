@@ -31,6 +31,7 @@
 #include "apps_local/notes/NotesSleep.h"
 #include "components/UITheme.h"
 #include "components/themes/dashboard/DashboardTheme.h"
+#include "components/themes/dashboardvariants/DashboardVariantTheme.h"
 #include "components/themes/minimal/MinimalTheme.h"
 #include "fontIds.h"
 #include "images/Logo120.h"
@@ -774,6 +775,9 @@ void SleepActivity::onEnter() {
     case (CrossPointSettings::SLEEP_SCREEN_MODE::MINIMAL_SLEEP):
     case (CrossPointSettings::SLEEP_SCREEN_MODE::MINIMAL_STATS_SLEEP):
     case (CrossPointSettings::SLEEP_SCREEN_MODE::DASHBOARD_SLEEP):
+    case (CrossPointSettings::SLEEP_SCREEN_MODE::EDITORIAL_SLEEP):
+    case (CrossPointSettings::SLEEP_SCREEN_MODE::STATS_SLEEP):
+    case (CrossPointSettings::SLEEP_SCREEN_MODE::POSTER_SLEEP):
       return renderThemeSleepScreen();
     case (CrossPointSettings::SLEEP_SCREEN_MODE::NOTE):
       // CrossPlay: the note chosen in Notes, drawn from its file now so it is
@@ -1195,6 +1199,18 @@ void SleepActivity::renderThemeSleepScreen() const {
   switch (SETTINGS.sleepScreen) {
     case CrossPointSettings::SLEEP_SCREEN_MODE::DASHBOARD_SLEEP: {
       DashboardTheme theme;
+      theme.drawSleepScreen(renderer, book, inverted);
+      break;
+    }
+    case CrossPointSettings::SLEEP_SCREEN_MODE::EDITORIAL_SLEEP:
+    case CrossPointSettings::SLEEP_SCREEN_MODE::STATS_SLEEP:
+    case CrossPointSettings::SLEEP_SCREEN_MODE::POSTER_SLEEP: {
+      const auto kind = SETTINGS.sleepScreen == CrossPointSettings::SLEEP_SCREEN_MODE::EDITORIAL_SLEEP
+                            ? DashboardVariantTheme::Kind::Editorial
+                            : SETTINGS.sleepScreen == CrossPointSettings::SLEEP_SCREEN_MODE::STATS_SLEEP
+                                  ? DashboardVariantTheme::Kind::Stats
+                                  : DashboardVariantTheme::Kind::Poster;
+      DashboardVariantTheme theme(kind);
       theme.drawSleepScreen(renderer, book, inverted);
       break;
     }

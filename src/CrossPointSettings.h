@@ -37,6 +37,10 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     MINIMAL_SLEEP = 10,
     MINIMAL_STATS_SLEEP = 11,
     DASHBOARD_SLEEP = 12,
+    // Dashboard-variant themes' sleep screens, appended likewise.
+    EDITORIAL_SLEEP = 13,
+    STATS_SLEEP = 14,
+    POSTER_SLEEP = 15,
     SLEEP_SCREEN_MODE_COUNT
   };
   enum SLEEP_SCREEN_COVER_MODE { FIT = 0, CROP = 1, SLEEP_SCREEN_COVER_MODE_COUNT };
@@ -220,7 +224,11 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     ROUNDEDRAFF = 3,
     COVER_GRID = 4,
     MINIMAL = 5,
-    DASHBOARD = 6
+    DASHBOARD = 6,
+    // Dashboard variants, appended so saved values keep theirs.
+    EDITORIAL = 7,
+    STATS = 8,
+    POSTER = 9
   };
 
   // Image rendering in EPUB reader. IMAGES_DISPLAY_BW lays images out like

@@ -217,12 +217,24 @@ bool identityIsOwn(const Manifest& m) {
          m.slot == "app0" && m.minTable == "v3";
 }
 
-bool identityIsNeighbour(const Manifest& m) {
-  return m.project == kNeighbourProject && m.repo == kNeighbourRepo && m.branch == "dev" &&
-         m.asset == kNeighbourAsset && m.slot == "app1" && m.minTable == "v3";
+// Muse's release asset is versioned by commit; the staged name on SD is
+// fixed. Both spellings name the same build, and the SD manifest keeps
+// whichever the (signed) release manifest used -- signed fields are never
+// rewritten, or the signature would stop verifying at apply time.
+std::string neighbourReleaseAsset(const Manifest& m) { return "muse-sticky-dualboot-" + m.shortCommit + ".bin"; }
+
+bool neighbourAssetMatches(const Manifest& m) {
+  return m.asset == kNeighbourAsset || (isLowerHex(m.shortCommit, 7) && m.asset == neighbourReleaseAsset(m));
 }
 
-bool parseManifestJson(const std::string& json, Manifest& out, const bool requireOwnIdentity) {
+bool identityIsNeighbour(const Manifest& m) {
+  return m.project == kNeighbourProject && m.repo == kNeighbourRepo && m.branch == "dev" && neighbourAssetMatches(m) &&
+         m.slot == "app1" && m.minTable == "v3";
+}
+
+enum class ManifestIdentity { None, Own, Neighbour };
+
+bool parseManifestJson(const std::string& json, Manifest& out, const ManifestIdentity identity) {
   JsonDocument doc;
   if (deserializeJson(doc, json)) return false;
   Manifest m;
@@ -254,7 +266,7 @@ bool parseManifestJson(const std::string& json, Manifest& out, const bool requir
   if (!isLowerHex(m.sha256, 64)) return false;
   if (m.size == 0 || m.size > kMaxBinSize) return false;
   if (!isIsoUtc(m.builtAt)) return false;
-  if (requireOwnIdentity) {
+  if (identity == ManifestIdentity::Own) {
     // Exact identity for this fork's dev-latest CrossPlay build. A
     // manifest for anything else -- upstream, another board, another
     // slot or table -- is refused, not adapted. A present signature must
@@ -263,6 +275,16 @@ bool parseManifestJson(const std::string& json, Manifest& out, const bool requir
     if (!identityIsOwn(m)) return false;
     if (verifyManifestSignature(m) == SignatureStatus::Invalid) {
       LOG_ERR("DBOTA", "release manifest signature present but invalid; refusing");
+      return false;
+    }
+  } else if (identity == ManifestIdentity::Neighbour) {
+    // Exact identity for Muse's dev-latest build, versioned asset name
+    // included, and the Ed25519 signature must be present and valid:
+    // CrossPlay stages and later writes the neighbour slot from this
+    // manifest, so unsigned is refused, not logged-and-allowed.
+    if (!identityIsNeighbour(m) || m.asset != neighbourReleaseAsset(m)) return false;
+    if (verifyManifestSignature(m) != SignatureStatus::Valid) {
+      LOG_ERR("DBOTA", "neighbour manifest signature missing or invalid; refusing");
       return false;
     }
   }
@@ -325,7 +347,7 @@ void appendUpdateLog(const std::string& line) {
 
 const char* stagedPathFor(const Manifest& m) {
   if (m.asset == kOwnAsset) return kStagedBinPath;
-  if (m.asset == kNeighbourAsset) return kMuseStagedBinPath;
+  if (neighbourAssetMatches(m)) return kMuseStagedBinPath;
   return nullptr;
 }
 
@@ -381,14 +403,20 @@ SignatureStatus verifyManifestSignature(const Manifest& m) {
 }
 
 bool parseReleaseManifest(const std::string& json, Manifest& out) {
-  return parseManifestJson(json, out, /*requireOwnIdentity=*/true);
+  return parseManifestJson(json, out, ManifestIdentity::Own);
 }
 
-Error fetchReleaseManifest(Manifest& out) {
+bool parseNeighbourReleaseManifest(const std::string& json, Manifest& out) {
+  return parseManifestJson(json, out, ManifestIdentity::Neighbour);
+}
+
+namespace {
+
+Error fetchManifestFrom(const char* url, const ManifestIdentity identity, Manifest& out) {
   std::string json;
   json.reserve(1024);
   bool tooBig = false;
-  const bool ok = HttpDownloader::fetchUrl(kManifestUrl, [&json, &tooBig](const uint8_t* data, size_t len) {
+  const bool ok = HttpDownloader::fetchUrl(url, [&json, &tooBig](const uint8_t* data, size_t len) {
     if (json.size() + len > kMaxManifestBytes) {
       tooBig = true;
       return false;
@@ -400,16 +428,56 @@ Error fetchReleaseManifest(Manifest& out) {
     LOG_ERR("DBOTA", "manifest fetch failed (status %d, tooBig %d)", HttpDownloader::lastStatus(), tooBig ? 1 : 0);
     return tooBig ? Error::InvalidManifest : Error::Http;
   }
-  if (!parseReleaseManifest(json, out)) {
+  if (!parseManifestJson(json, out, identity)) {
     LOG_ERR("DBOTA", "manifest validation failed");
     return Error::InvalidManifest;
   }
   if (out.signature.empty()) {
     LOG_INF("DBOTA", "release manifest unsigned (allowed until both repos sign)");
   }
-  LOG_INF("DBOTA", "manifest: commit %s built %s size %llu", out.shortCommit.c_str(), out.builtAt.c_str(),
-          static_cast<unsigned long long>(out.size));
+  LOG_INF("DBOTA", "manifest: %s commit %s built %s size %llu", out.project.c_str(), out.shortCommit.c_str(),
+          out.builtAt.c_str(), static_cast<unsigned long long>(out.size));
   return Error::Ok;
+}
+
+}  // namespace
+
+Error fetchReleaseManifest(Manifest& out) { return fetchManifestFrom(kManifestUrl, ManifestIdentity::Own, out); }
+
+Error fetchNeighbourReleaseManifest(Manifest& out) {
+  return fetchManifestFrom(kNeighbourManifestUrl, ManifestIdentity::Neighbour, out);
+}
+
+std::string neighbourInstalledCommitPrefix() {
+#ifdef SIMULATOR
+  return "";
+#else
+  const esp_partition_t* dest =
+      esp_partition_find_first(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_OTA_1, nullptr);
+  if (!dest || dest->address != kApp1Address) return "";
+  uint8_t header[0x20 + 80] = {};
+  if (esp_partition_read(dest, 0, header, sizeof(header)) != ESP_OK || header[0] != 0xE9) return "";
+  uint32_t descMagic = 0;
+  std::memcpy(&descMagic, header + 0x20, sizeof(descMagic));
+  if (descMagic != 0xABCD5432u) return "";
+  char project[33] = {};
+  std::memcpy(project, header + 0x20 + 48, 32);
+  if (std::string(project) != kNeighbourProject) return "";
+  // esp_app_desc_t version[32] sits at descriptor +16; Muse builds stamp
+  // it "1.0.0+g<commit-prefix>" (".dirty" suffix possible).
+  char version[33] = {};
+  std::memcpy(version, header + 0x20 + 16, 32);
+  const std::string v = version;
+  const size_t g = v.find("+g");
+  if (g == std::string::npos) return "";
+  std::string prefix;
+  for (size_t i = g + 2; i < v.size() && prefix.size() < 8; ++i) {
+    const char c = v[i];
+    if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) break;
+    prefix += c;
+  }
+  return prefix.size() >= 7 ? prefix : "";
+#endif
 }
 
 bool readSdManifest(Manifest& out) {
@@ -417,7 +485,7 @@ bool readSdManifest(Manifest& out) {
   if (!Storage.exists(kSdManifestPath)) return false;
   std::string json;
   if (!Storage.readFileToString("DBOTA", kSdManifestPath, kMaxManifestBytes, json) ||
-      !parseManifestJson(json, out, /*requireOwnIdentity=*/false)) {
+      !parseManifestJson(json, out, ManifestIdentity::None)) {
     // A manifest we cannot read is unknown state. Treat it as pending so
     // it is never silently overwritten; the user can cancel it explicitly.
     out = Manifest{};
@@ -450,12 +518,16 @@ bool manifestIsStale(const Manifest& m) {
   return isoUtcToEpoch(now) - staged > kStaleSeconds;
 }
 
-Error downloadAndStage(const Manifest& manifest, const std::function<void(size_t, size_t)>& progress,
-                       const bool* cancelFlag) {
-  if (!identityIsOwn(manifest) || verifyManifestSignature(manifest) == SignatureStatus::Invalid) {
-    LOG_ERR("DBOTA", "refusing to stage: identity/signature check failed");
-    return Error::InvalidManifest;
-  }
+namespace {
+
+// Shared download+verify+stage for both firmwares. Callers have already
+// validated identity and signature for their target; everything else --
+// pending check, .part streaming hash, stored-bytes re-hash, descriptor
+// project + chip, rename, SD manifest last -- is identical, and every
+// path touched is inside /.dualboot-ota/.
+Error downloadAndStageImpl(const Manifest& manifest, const std::string& binUrl, const char* partPath,
+                           const char* stagedPath, const std::string& previousCommit,
+                           const std::function<void(size_t, size_t)>& progress, const bool* cancelFlag) {
   Manifest pending;
   if (pendingUpdate(pending)) {
     LOG_ERR("DBOTA", "refusing to stage: pending update state=%s commit=%s", pending.state.c_str(),
@@ -476,9 +548,9 @@ Error downloadAndStage(const Manifest& manifest, const std::function<void(size_t
   // Only our own .part is ever removed before a download; a staged .bin
   // from a failed earlier attempt stays until a verified replacement is
   // renamed over it, and nothing outside the staging folder is touched.
-  Storage.remove(kPartPath);
+  Storage.remove(partPath);
   HalFile file;
-  if (!Storage.openFileForWrite("DBOTA", kPartPath, file) || !file) {
+  if (!Storage.openFileForWrite("DBOTA", partPath, file) || !file) {
     LOG_ERR("DBOTA", "cannot open .part for write");
     return Error::StorageError;
   }
@@ -489,7 +561,7 @@ Error downloadAndStage(const Manifest& manifest, const std::function<void(size_t
   uint64_t received = 0;
   bool writeFailed = false;
   bool oversize = false;
-  const bool fetched = HttpDownloader::fetchUrl(kBinUrl, [&](const uint8_t* data, size_t len) {
+  const bool fetched = HttpDownloader::fetchUrl(binUrl.c_str(), [&](const uint8_t* data, size_t len) {
     if (cancelFlag && *cancelFlag) return false;
     if (received + len > manifest.size) {
       oversize = true;
@@ -509,7 +581,7 @@ Error downloadAndStage(const Manifest& manifest, const std::function<void(size_t
 
   const auto abortWith = [&](Error error) {
     mbedtls_sha256_free(&sha);
-    Storage.remove(kPartPath);
+    Storage.remove(partPath);
     return error;
   };
   if (cancelFlag && *cancelFlag) {
@@ -540,24 +612,28 @@ Error downloadAndStage(const Manifest& manifest, const std::function<void(size_t
   // Verify what the card actually stored, descriptor included, before
   // the file earns the staged name.
   std::string storedHex;
-  if (!hashStoredFile(kPartPath, manifest.size, storedHex) || storedHex != manifest.sha256) {
+  if (!hashStoredFile(partPath, manifest.size, storedHex) || storedHex != manifest.sha256) {
     LOG_ERR("DBOTA", "sha256 mismatch re-reading .part from SD");
-    Storage.remove(kPartPath);
+    Storage.remove(partPath);
     return Error::HashMismatch;
   }
   {
     HalFile check;
-    if (!Storage.openFileForRead("DBOTA", kPartPath, check) || !check || !descriptorProjectIs(check, kOwnProject)) {
-      LOG_ERR("DBOTA", "staged image descriptor is not Crossplay");
+    std::string descriptorProjectName;
+    uint16_t descriptorChip = 0;
+    if (!Storage.openFileForRead("DBOTA", partPath, check) || !check ||
+        !descriptorProject(check, descriptorProjectName, descriptorChip) || descriptorProjectName != manifest.project ||
+        descriptorChip != kChipIdEsp32S3) {
+      LOG_ERR("DBOTA", "staged image descriptor is not %s on ESP32-S3", manifest.project.c_str());
       check.close();
-      Storage.remove(kPartPath);
+      Storage.remove(partPath);
       return Error::HashMismatch;
     }
   }
 
-  if (!Storage.replaceFile(kPartPath, kStagedBinPath)) {
+  if (!Storage.replaceFile(partPath, stagedPath)) {
     LOG_ERR("DBOTA", "rename .part -> staged bin failed");
-    Storage.remove(kPartPath);
+    Storage.remove(partPath);
     return Error::StorageError;
   }
   Manifest staged = manifest;
@@ -565,18 +641,46 @@ Error downloadAndStage(const Manifest& manifest, const std::function<void(size_t
   staged.stagedBy = kOwnProject;
   staged.stagedAt = nowIsoUtc();
   staged.attempts = 0;
-  staged.previousCommit = runningCommit();
+  staged.previousCommit = previousCommit;
   staged.failReason.clear();
   if (!writeSdManifest(staged)) {
     // The verified .bin is staged but has no manifest, so the neighbour
     // will ignore it. It stays as the download-only fallback; say so.
-    LOG_ERR("DBOTA", "SD manifest write failed; bin staged without manifest at %s", kStagedBinPath);
+    LOG_ERR("DBOTA", "SD manifest write failed; bin staged without manifest at %s", stagedPath);
     return Error::StorageError;
   }
-  LOG_INF("DBOTA", "staged %s (%llu bytes) for neighbour to apply", manifest.shortCommit.c_str(),
-          static_cast<unsigned long long>(manifest.size));
-  appendUpdateLog("staged Crossplay " + manifest.shortCommit);
+  LOG_INF("DBOTA", "staged %s %s (%llu bytes) at %s", manifest.project.c_str(), manifest.shortCommit.c_str(),
+          static_cast<unsigned long long>(manifest.size), stagedPath);
+  appendUpdateLog("staged " + manifest.project + " " + manifest.shortCommit);
   return Error::Ok;
+}
+
+}  // namespace
+
+Error downloadAndStage(const Manifest& manifest, const std::function<void(size_t, size_t)>& progress,
+                       const bool* cancelFlag) {
+  if (!identityIsOwn(manifest) || verifyManifestSignature(manifest) == SignatureStatus::Invalid) {
+    LOG_ERR("DBOTA", "refusing to stage: identity/signature check failed");
+    return Error::InvalidManifest;
+  }
+  return downloadAndStageImpl(manifest, kBinUrl, kPartPath, kStagedBinPath, runningCommit(), progress, cancelFlag);
+}
+
+Error downloadAndStageNeighbourUpdate(const Manifest& manifest, const std::function<void(size_t, size_t)>& progress,
+                                      const bool* cancelFlag) {
+  // Exact neighbour identity, versioned release asset, and a valid
+  // signature are all required before a byte is downloaded; the asset
+  // name appended to the URL is the validated pattern, not free text.
+  if (!identityIsNeighbour(manifest) || manifest.asset != neighbourReleaseAsset(manifest) ||
+      verifyManifestSignature(manifest) != SignatureStatus::Valid) {
+    LOG_ERR("DBOTA", "refusing to stage neighbour update: identity/signature check failed");
+    return Error::InvalidManifest;
+  }
+  // previous_commit stays empty: CrossPlay only knows the installed
+  // Muse commit prefix, and the field carries a full commit or nothing
+  // (same convention as a staged Muse rollback).
+  return downloadAndStageImpl(manifest, std::string(kNeighbourBinBaseUrl) + manifest.asset, kMusePartPath,
+                              kMuseStagedBinPath, "", progress, cancelFlag);
 }
 
 namespace {
@@ -988,6 +1092,7 @@ bool cancelPendingUpdate(const Manifest& pending) {
   // the next staging renames over it after verification.
   if (binPath) Storage.remove(binPath);
   Storage.remove(kPartPath);
+  Storage.remove(kMusePartPath);
   Storage.remove(kTmpManifestPath);
   const bool ok = Storage.remove(kSdManifestPath);
   LOG_INF("DBOTA", "pending update cancelled (manifest removed: %d)", ok ? 1 : 0);

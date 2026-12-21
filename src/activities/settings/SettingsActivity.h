@@ -28,6 +28,7 @@ enum class SettingAction {
   SdFirmwareUpdate,
   SwitchFirmware,
   DualBootUpdate,
+  DualBootUpdateMuse,
   Language,
   DownloadFonts,
   TextSettings,

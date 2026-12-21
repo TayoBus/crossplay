@@ -106,7 +106,8 @@ allowed = {"kPartPath", "kTmpManifestPath", "kSdManifestPath", "kStagedBinPath",
            "kStagingDir", "binPath", "kTmpRollbackJsonPath", "kRollbackJsonPath",
            "kRollbackDir", "kLastUpdateLogPath", "archivePath.c_str()",
            "tmp.c_str()", "dst.c_str()", "src", "stagedPath", "tmp", "path",
-           "archivePath", "kMuseStagedBinPath",
+           "archivePath", "kMuseStagedBinPath", "kMusePartPath",
+           "partPath", "stagedPath",
            "(std::string(kRollbackDir) + \"/\" + e.asset).c_str()"}
 for fn in ("remove", "writeFile", "ensureDirectoryExists", "rmdir", "removeDir"):
     for target in re.findall(rf"Storage\.{fn}\((\w+(?:\.c_str\(\))?)", CORE):
@@ -134,14 +135,15 @@ for forbidden in ("nvs_erase", "muse_nvs", ".format(", "removeDir"):
           f"dual-boot staging must not reference {forbidden}")
 # Verify-before-stage ordering: hash checks precede the rename into place,
 # and the SD manifest is written only after the rename.
-check(CORE.index("sha256 mismatch on download") < CORE.index("replaceFile(kPartPath, kStagedBinPath)"),
+check(CORE.index("sha256 mismatch on download") < CORE.index("replaceFile(partPath, stagedPath)"),
       "streaming hash must be verified before rename")
-check(CORE.index("hashStoredFile(kPartPath") < CORE.index("replaceFile(kPartPath, kStagedBinPath)"),
+check(CORE.index("hashStoredFile(partPath") < CORE.index("replaceFile(partPath, stagedPath)"),
       "stored-bytes hash must be verified before rename")
-check(CORE.index("replaceFile(kPartPath, kStagedBinPath)") < CORE.index("writeSdManifest(staged)"),
+check(CORE.index("replaceFile(partPath, stagedPath)") < CORE.index("writeSdManifest(staged)"),
       "SD manifest (state=staged) must be written after the rename")
 for needle in ('staged.state = "staged"', 'staged.stagedBy = kOwnProject',
-               'staged.attempts = 0', 'staged.previousCommit = runningCommit()'):
+               'staged.attempts = 0', 'staged.previousCommit = previousCommit',
+               'downloadAndStageImpl(manifest, kBinUrl, kPartPath, kStagedBinPath, runningCommit()'):
     check(needle in CORE, f"SD manifest missing {needle}")
 # One pending update at a time, checked before any write.
 check(CORE.index("pendingUpdate(pending)") < CORE.index("ensureDirectoryExists"),
@@ -296,6 +298,57 @@ int main(int argc, char** argv) {
         check(not verify(pub_bytes, bytes(bad), canon), "device verifier accepted tampered signature")
         check(not verify(pub_bytes, sig_bytes, canon + b"x"), "device verifier accepted wrong message")
         check(verify(_rfc_pub, _rfc_sig, b""), "device verifier rejected RFC 8032 vector")
+
+# --- 10. CrossPlay downloads Muse's update itself ---------------------------
+# Neighbour manifest/bin URLs are the muse-gadget-sdk dev-latest direct
+# downloads; the versioned asset name is validated against the commit
+# before it is appended to the URL, a valid signature is required (not
+# merely checked when present), and the signed manifest is staged
+# verbatim so apply-time verification still passes.
+for url in ("https://github.com/rezhajulio/muse-gadget-sdk/releases/download/dev-latest/manifest.json",
+            "https://github.com/rezhajulio/muse-gadget-sdk/releases/download/dev-latest/"):
+    check(url in CORE_H, f"missing neighbour direct-download URL {url}")
+for needle in ("parseNeighbourReleaseManifest", "fetchNeighbourReleaseManifest",
+               "downloadAndStageNeighbourUpdate", "neighbourReleaseAsset",
+               '"muse-sticky-dualboot-" + m.shortCommit + ".bin"',
+               "manifest.asset != neighbourReleaseAsset(manifest)",
+               "verifyManifestSignature(manifest) != SignatureStatus::Valid",
+               "kMusePartPath", "kMuseStagedBinPath",
+               "neighbourInstalledCommitPrefix",
+               "descriptorProjectName != manifest.project",
+               "descriptorChip != kChipIdEsp32S3"):
+    check(needle in CORE or needle in CORE_H, f"neighbour download missing {needle}")
+# Staging a neighbour update goes through the same impl (pending check,
+# hashes, descriptor, manifest last) and lands only in the staging folder.
+check("downloadAndStageImpl(manifest, std::string(kNeighbourBinBaseUrl) + manifest.asset, kMusePartPath,"
+      in CORE, "neighbour staging must reuse the shared verified impl")
+# Apply path accepts the versioned release asset in the SD manifest
+# (signed fields verbatim) as well as the fixed staged name (rollback /
+# Muse-staged), and both map to the one staged path.
+check("neighbourAssetMatches(m)" in CORE and "if (neighbourAssetMatches(m)) return kMuseStagedBinPath;" in CORE,
+      "versioned neighbour asset must map to the staged path")
+# Cancel removes both .part files, still only inside the staging folder.
+check("Storage.remove(kMusePartPath)" in CORE, "cancel must remove the Muse .part")
+# Menu entry exists only for a Muse neighbour, and opens the neighbour
+# target; confirm-before-write: the staged prompt's apply option is the
+# only route from a fresh download to runApply.
+check("STR_DUALBOOT_UPDATE_MUSE" in SETTINGS
+      and "otherName == dualboot_update::kNeighbourProject" in SETTINGS,
+      "Update Muse row missing or not gated on a Muse neighbour")
+check("DualBootUpdateActivity::Target::Neighbour" in SETTINGS,
+      "Update Muse row must open the neighbour target")
+check("fetchNeighbourReleaseManifest(available)" in ACT
+      and "downloadAndStageNeighbourUpdate" in ACT,
+      "activity must fetch/download the neighbour update in neighbour mode")
+staged_prompt = ACT[ACT.index("void DualBootUpdateActivity::promptStaged"):
+                    ACT.index("void DualBootUpdateActivity::restartIntoNeighbour")]
+check("STR_DUALBOOT_APPLY_MUSE" in staged_prompt and "runApply()" in staged_prompt
+      and "STR_DUALBOOT_DOWNLOAD_ONLY" in staged_prompt
+      and "STR_DUALBOOT_CANCEL_PENDING" in staged_prompt,
+      "staged Muse update needs apply/keep/cancel confirmation before write")
+# Download confirmation precedes the download in both modes (one prompt).
+check(ACT.index("promptDownload()") < ACT.index("runDownload()"),
+      "download must be confirmed before it starts")
 
 print(f"{CHECKS} checks, {FAILED} failed")
 sys.exit(1 if FAILED else 0)

@@ -267,6 +267,12 @@ void SettingsActivity::rebuildSettings() {
       // Dual-boot OTA: stage this fork's dev-latest build on SD for the
       // neighbour firmware to apply (stock OTA above stays guard-blocked).
       addAction(SettingsSection::General, StrId::STR_DUALBOOT_UPDATE, SettingAction::DualBootUpdate);
+      // Updating the neighbour from here is Muse-specific (its release
+      // manifest, descriptor, and app1 slot), so the row only appears
+      // when the foreign neighbour actually is Muse.
+      if (otherName == dualboot_update::kNeighbourProject) {
+        addAction(SettingsSection::General, StrId::STR_DUALBOOT_UPDATE_MUSE, SettingAction::DualBootUpdateMuse);
+      }
     }
   }
   addAction(SettingsSection::General, StrId::STR_ABOUT, SettingAction::About);
@@ -572,6 +578,11 @@ void SettingsActivity::toggleSelectedSetting() {
       }
       case SettingAction::DualBootUpdate:
         startActivityForResult(std::make_unique<DualBootUpdateActivity>(renderer, mappedInput), resultHandler);
+        break;
+      case SettingAction::DualBootUpdateMuse:
+        startActivityForResult(
+            std::make_unique<DualBootUpdateActivity>(renderer, mappedInput, DualBootUpdateActivity::Target::Neighbour),
+            resultHandler);
         break;
       case SettingAction::DownloadFonts:
         startActivityForResult(std::make_unique<FontDownloadActivity>(renderer, mappedInput),

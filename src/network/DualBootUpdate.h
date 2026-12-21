@@ -12,6 +12,8 @@
 //
 //   CrossPlay stages its own update  -> Muse writes app0 (phase 1)
 //   Muse stages its own update       -> CrossPlay writes app1 (phase 2)
+//   CrossPlay downloads Muse's update, stages it, confirms again, and
+//   writes app1 itself (no switch into Muse needed first)
 //
 // Phase 3 adds health confirmation (written -> confirmed on first boot of
 // the new build), last_applied_commit loop prevention, a rollback archive
@@ -44,12 +46,21 @@ namespace dualboot_update {
 constexpr const char* kManifestUrl = "https://github.com/TayoBus/crossplay/releases/download/dev-latest/manifest.json";
 constexpr const char* kBinUrl =
     "https://github.com/TayoBus/crossplay/releases/download/dev-latest/crossplay-sticky-dev.bin";
+// Muse's dev-latest asset is versioned (muse-sticky-dualboot-<short>.bin,
+// named in its signed manifest), so the .bin URL is this prefix plus the
+// manifest asset -- appended only after the asset matches that exact
+// pattern for the manifest commit, never taken from the manifest blindly.
+constexpr const char* kNeighbourManifestUrl =
+    "https://github.com/rezhajulio/muse-gadget-sdk/releases/download/dev-latest/manifest.json";
+constexpr const char* kNeighbourBinBaseUrl =
+    "https://github.com/rezhajulio/muse-gadget-sdk/releases/download/dev-latest/";
 
 constexpr const char* kStagingDir = "/.dualboot-ota";
 constexpr const char* kSdManifestPath = "/.dualboot-ota/manifest.json";
 constexpr const char* kStagedBinPath = "/.dualboot-ota/crossplay-sticky-dev.bin";
 constexpr const char* kPartPath = "/.dualboot-ota/crossplay-sticky-dev.bin.part";
 constexpr const char* kMuseStagedBinPath = "/.dualboot-ota/muse-sticky-dualboot.bin";
+constexpr const char* kMusePartPath = "/.dualboot-ota/muse-sticky-dualboot.bin.part";
 constexpr const char* kRollbackDir = "/.dualboot-ota/rollback";
 constexpr const char* kRollbackJsonPath = "/.dualboot-ota/rollback/rollback.json";
 
@@ -126,8 +137,24 @@ SignatureStatus verifyManifestSignature(const Manifest& manifest);
 // signature must verify; anything else is refused rather than interpreted.
 bool parseReleaseManifest(const std::string& json, Manifest& out);
 
+// Same for Muse's dev-latest manifest (project muse-gadget, app1, asset
+// muse-sticky-dualboot-<short>.bin). A valid Ed25519 signature is required
+// here, not just checked when present: CrossPlay is about to stage and
+// later write its neighbour's slot, so an unsigned neighbour manifest is
+// refused outright.
+bool parseNeighbourReleaseManifest(const std::string& json, Manifest& out);
+
 // Fetch kManifestUrl (small; buffered with a hard cap) and validate it.
 Error fetchReleaseManifest(Manifest& out);
+
+// Fetch kNeighbourManifestUrl and validate it as above.
+Error fetchNeighbourReleaseManifest(Manifest& out);
+
+// Commit prefix (from the app descriptor version, e.g. "1.0.0+g95dcd8a1")
+// of the Muse build currently in app1, "" when app1 does not hold
+// muse-gadget or the version carries no commit. Display/no-update check
+// only; the writer re-derives identity from the slot before erasing.
+std::string neighbourInstalledCommitPrefix();
 
 // Read the SD manifest whatever its state. False when absent; on an
 // unreadable manifest returns true with state="unknown" (unknown state is
@@ -158,6 +185,16 @@ bool manifestIsStale(const Manifest& manifest);
 // none, by the pending check) is untouched.
 Error downloadAndStage(const Manifest& manifest, const std::function<void(size_t, size_t)>& progress,
                        const bool* cancelFlag);
+
+// Mirror for Muse's update, downloaded by CrossPlay: same streaming
+// verify (size, SHA-256 of the stream and of the stored bytes, descriptor
+// project muse-gadget + ESP32-S3 chip_id), staged as
+// kMuseStagedBinPath with the signed release manifest stored verbatim
+// (state=staged, staged_by=Crossplay). Writing app1 still needs the
+// separate user confirmation in front of applyStagedNeighbourUpdate(),
+// which re-verifies everything before erasing.
+Error downloadAndStageNeighbourUpdate(const Manifest& manifest, const std::function<void(size_t, size_t)>& progress,
+                                      const bool* cancelFlag);
 
 // Phase 2 writer: apply the staged Muse update to app1 (0x800000).
 // Re-verifies everything before erasing: exact neighbour identity,

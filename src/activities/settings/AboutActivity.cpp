@@ -19,9 +19,19 @@
 namespace fui = freeink::ui;
 
 namespace {
+// Injected by scripts/git_branch.py into TUs naming them; fallbacks keep
+// simulator and other build paths compiling.
+#ifndef CROSSPLAY_BUILD_COMMIT
+#define CROSSPLAY_BUILD_COMMIT "unknown"
+#endif
+#ifndef CROSSPLAY_BUILD_DATE
+#define CROSSPLAY_BUILD_DATE "unknown"
+#endif
+
 enum MenuItem {
   ITEM_DEVICE = 0,
   ITEM_FIRMWARE,
+  ITEM_BUILD,
   ITEM_CHIP,
   ITEM_FLASH,
   ITEM_SD_SIZE,
@@ -43,19 +53,8 @@ enum MenuItem {
 // these screenshots across every device language, so the labels must be
 // identical on every unit.
 const char* const menuNames[AboutActivity::ITEM_COUNT] = {
-    "Device",
-    "Firmware",
-    "Chip",
-    "Flash",
-    "SD Size",
-    "SD Used",
-    "SD Free",
-    "Display Controller",
-    "Resolution",
-    "Touch",
-    "Frontlight",
-    "RTC",
-    "Tilt Sensor (IMU)",
+    "Device",      "Firmware",           "Build",      "Chip",  "Flash",      "SD Size", "SD Used",
+    "SD Free",     "Display Controller", "Resolution", "Touch", "Frontlight", "RTC",     "Tilt Sensor (IMU)",
     "MAC Address",
 #if FREEINK_DEVICE_EEGO_A4
     "UID",
@@ -150,6 +149,10 @@ void AboutActivity::onEnter() {
   }
 #endif
   rowValues_[ITEM_FIRMWARE] = CROSSPOINT_VERSION;
+  // Short commit + build date identify the exact dev build, which the
+  // version string alone does not (rolling dev-latest releases share it).
+  snprintf(buf, sizeof(buf), "%.7s %.10s", CROSSPLAY_BUILD_COMMIT, CROSSPLAY_BUILD_DATE);
+  rowValues_[ITEM_BUILD] = buf;
   snprintf(buf, sizeof(buf), "%s rev %u", ESP.getChipModel(), static_cast<unsigned>(ESP.getChipRevision()));
   rowValues_[ITEM_CHIP] = buf;
   snprintf(buf, sizeof(buf), "%u MB", static_cast<unsigned>(ESP.getFlashChipSize() / (1024u * 1024u)));

@@ -37,4 +37,27 @@ bool localToday(int32_t& day);
 // Both files into `tally`. Missing files are an empty history, not an error.
 void loadTally(Tally& tally);
 
+// What the Minimal/Dashboard home and sleep screens show, aggregated from the
+// same two files in one pass. Days are local day numbers (ReadingStatsCore.h);
+// 0 means unknown. progressPercent is -1 when the book has no session yet.
+struct HomeStats {
+  bool hasBook = false;
+  uint32_t bookSeconds = 0;
+  uint32_t bookSessions = 0;
+  int progressPercent = -1;
+  int32_t bookStartDay = 0;
+  int32_t bookFinishedDay = 0;
+  uint32_t totalSeconds = 0;
+  uint32_t completedBooks = 0;
+  int streak = 0;
+  bool todayValid = false;
+  int32_t today = 0;
+  // Reading seconds by local start hour: morning, afternoon, evening, night.
+  uint32_t timeOfDaySeconds[4] = {};
+};
+
+// Aggregate for `bookPath` (empty path: global numbers only). Missing files
+// are an empty history, not an error.
+HomeStats loadHomeStats(const std::string& bookPath);
+
 }  // namespace readingstats

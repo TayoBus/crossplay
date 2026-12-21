@@ -158,4 +158,69 @@ void loadTally(Tally& tally) {
           tally.streak(), static_cast<unsigned long>(tally.weekSeconds()), static_cast<unsigned>(tally.books().size()));
 }
 
+HomeStats loadHomeStats(const std::string& bookPath) {
+  HomeStats stats;
+  stats.todayValid = localToday(stats.today);
+  const uint32_t book = bookPath.empty() ? 0 : bookId(bookPath.c_str());
+
+  struct SessionCtx {
+    HomeStats* stats;
+    uint32_t book;
+  } sessionCtx{&stats, book};
+  HalFile sessions;
+  if (Storage.exists(kSessionsPath) && Storage.openFileForRead(kTag, kSessionsPath, sessions)) {
+    HalByteFile bytes(sessions);
+    scanSessions(
+        bytes,
+        [](const Session& session, void* context) {
+          auto& ctx = *static_cast<SessionCtx*>(context);
+          HomeStats& out = *ctx.stats;
+          out.totalSeconds += session.seconds;
+          const int64_t localStart = static_cast<int64_t>(session.start) + utcOffsetAt(session.start);
+          const int hour = static_cast<int>((localStart % kSecondsPerDay + kSecondsPerDay) % kSecondsPerDay) / 3600;
+          const int bucket = hour >= 5 && hour < 12 ? 0 : hour >= 12 && hour < 17 ? 1 : hour >= 17 && hour < 22 ? 2 : 3;
+          out.timeOfDaySeconds[bucket] += session.seconds;
+          if (ctx.book != 0 && session.book == ctx.book) {
+            out.hasBook = true;
+            out.bookSeconds += session.seconds;
+            out.bookSessions++;
+            const int percent = session.endBp / 100;
+            if (percent > out.progressPercent) out.progressPercent = percent;
+            if (out.bookStartDay == 0 || session.day < out.bookStartDay) out.bookStartDay = session.day;
+          }
+          return true;
+        },
+        &sessionCtx);
+  }
+
+  struct FinishedCtx {
+    HomeStats* stats;
+    uint32_t book;
+  } finishedCtx{&stats, book};
+  HalFile finished;
+  if (Storage.exists(kFinishedPath) && Storage.openFileForRead(kTag, kFinishedPath, finished)) {
+    HalByteFile bytes(finished);
+    scanFinished(
+        bytes,
+        [](const Finished& record, void* context) {
+          auto& ctx = *static_cast<FinishedCtx*>(context);
+          ctx.stats->completedBooks++;
+          if (ctx.book != 0 && record.book == ctx.book && record.day > ctx.stats->bookFinishedDay) {
+            ctx.stats->bookFinishedDay = record.day;
+          }
+        },
+        &finishedCtx);
+  }
+
+  if (stats.todayValid) {
+    // The tally is 4KB of day counters; heap, like the app holds it.
+    const auto tally = makeUniqueNoThrow<Tally>(stats.today);
+    if (tally) {
+      loadTally(*tally);
+      stats.streak = tally->streak();
+    }
+  }
+  return stats;
+}
+
 }  // namespace readingstats

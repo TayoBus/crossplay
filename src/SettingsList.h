@@ -11,6 +11,7 @@
 #include <cstring>
 #include <iterator>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "CrossPointSettings.h"
@@ -276,11 +277,38 @@ inline SettingInfo buildDoublePowerButtonSetting() {
       "doublePwrBtn", StrId::STR_CAT_CONTROLS);
 }
 
-inline std::vector<StrId> homeThemeValues() {
-  static constexpr StrId VALUES[] = {StrId::STR_THEME_CLASSIC, StrId::STR_THEME_LYRA, StrId::STR_THEME_LYRA_EXTENDED,
-                                     StrId::STR_THEME_ROUNDEDRAFF, StrId::STR_THEME_COVER_GRID};
-  const size_t count = UITheme::supportsCoverGrid() ? std::size(VALUES) : std::size(VALUES) - 1;
-  return {VALUES, VALUES + count};
+// Display options for the UI theme. Cover Grid is dropped on boards without
+// PSRAM, which would shift Minimal/Dashboard if the stored value were the
+// display index, so this is a dynamic enum mapping index -> UI_THEME value
+// (persisted manually in CrossPointSettings, like shortPwrBtn).
+inline std::vector<std::pair<StrId, uint8_t>> homeThemeOptions() {
+  std::vector<std::pair<StrId, uint8_t>> options = {{StrId::STR_THEME_CLASSIC, CrossPointSettings::CLASSIC},
+                                                    {StrId::STR_THEME_LYRA, CrossPointSettings::LYRA},
+                                                    {StrId::STR_THEME_LYRA_EXTENDED, CrossPointSettings::LYRA_3_COVERS},
+                                                    {StrId::STR_THEME_ROUNDEDRAFF, CrossPointSettings::ROUNDEDRAFF}};
+  if (UITheme::supportsCoverGrid()) options.push_back({StrId::STR_THEME_COVER_GRID, CrossPointSettings::COVER_GRID});
+  options.push_back({StrId::STR_THEME_MINIMAL, CrossPointSettings::MINIMAL});
+  options.push_back({StrId::STR_THEME_DASHBOARD, CrossPointSettings::DASHBOARD});
+  return options;
+}
+
+inline SettingInfo buildHomeThemeSetting() {
+  std::vector<StrId> labels;
+  for (const auto& option : homeThemeOptions()) labels.push_back(option.first);
+  return SettingInfo::DynamicEnum(
+      StrId::STR_UI_THEME, std::move(labels),
+      []() -> uint8_t {
+        const auto options = homeThemeOptions();
+        for (size_t i = 0; i < options.size(); ++i) {
+          if (options[i].second == SETTINGS.uiTheme) return static_cast<uint8_t>(i);
+        }
+        return 1;  // Lyra
+      },
+      [](uint8_t value) {
+        const auto options = homeThemeOptions();
+        SETTINGS.uiTheme = value < options.size() ? options[value].second : CrossPointSettings::LYRA;
+      },
+      "uiTheme", StrId::STR_CAT_DISPLAY);
 }
 
 using SettingVisitor = void (*)(void* context, SettingInfo& info);

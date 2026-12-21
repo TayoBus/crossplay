@@ -33,6 +33,10 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     // COVER_TRANSPARENT (8 in CrossPoint) takes the next value here.
     NOTE = 8,
     COVER_TRANSPARENT = 9,
+    // CrossInk themes' sleep screens, appended so saved values keep theirs.
+    MINIMAL_SLEEP = 10,
+    MINIMAL_STATS_SLEEP = 11,
+    DASHBOARD_SLEEP = 12,
     SLEEP_SCREEN_MODE_COUNT
   };
   enum SLEEP_SCREEN_COVER_MODE { FIT = 0, CROP = 1, SLEEP_SCREEN_COVER_MODE_COUNT };
@@ -209,7 +213,15 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   };
 
   // UI Theme
-  enum UI_THEME { CLASSIC = 0, LYRA = 1, LYRA_3_COVERS = 2, ROUNDEDRAFF = 3, COVER_GRID = 4 };
+  enum UI_THEME {
+    CLASSIC = 0,
+    LYRA = 1,
+    LYRA_3_COVERS = 2,
+    ROUNDEDRAFF = 3,
+    COVER_GRID = 4,
+    MINIMAL = 5,
+    DASHBOARD = 6
+  };
 
   // Image rendering in EPUB reader. IMAGES_DISPLAY_BW lays images out like
   // IMAGES_DISPLAY but draws them as a B/W dither, so image pages skip the

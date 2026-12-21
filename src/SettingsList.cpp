@@ -21,6 +21,9 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
     values[CrossPointSettings::TRANSPARENT_CUSTOM] = StrId::STR_TRANSPARENT;
     values[CrossPointSettings::NOTE] = StrId::STR_SLEEP_NOTE;  // CrossPlay
     values[CrossPointSettings::COVER_TRANSPARENT] = StrId::STR_COVER_TRANSPARENT;
+    values[CrossPointSettings::MINIMAL_SLEEP] = StrId::STR_THEME_MINIMAL;
+    values[CrossPointSettings::MINIMAL_STATS_SLEEP] = StrId::STR_THEME_MINIMAL_STATS;
+    values[CrossPointSettings::DASHBOARD_SLEEP] = StrId::STR_THEME_DASHBOARD;
     return values;
   }();
   static constexpr auto STATUS_BAR_CLOCK_VALUES = [] {
@@ -50,8 +53,7 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
                          {StrId::STR_PAGES_1, StrId::STR_PAGES_5, StrId::STR_PAGES_10, StrId::STR_PAGES_15,
                           StrId::STR_PAGES_30, StrId::STR_NEVER},
                          "refreshFrequency", StrId::STR_CAT_DISPLAY));
-  emit(SettingInfo::Enum(StrId::STR_UI_THEME, &CrossPointSettings::uiTheme, homeThemeValues(), "uiTheme",
-                         StrId::STR_CAT_DISPLAY));
+  emit(buildHomeThemeSetting());
   if (!BoardConfig::hasTouch()) {
     auto fadingFix = SettingInfo::Toggle(StrId::STR_SUNLIGHT_FADING_FIX, &CrossPointSettings::fadingFix, "fadingFix",
                                          StrId::STR_CAT_DISPLAY);

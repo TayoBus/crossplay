@@ -26,9 +26,12 @@
 
 #include "CrossPointSettings.h"
 #include "CrossPointState.h"
+#include "RecentBooksStore.h"
 #include "activities/reader/ReaderUtils.h"
 #include "apps_local/notes/NotesSleep.h"
 #include "components/UITheme.h"
+#include "components/themes/dashboard/DashboardTheme.h"
+#include "components/themes/minimal/MinimalTheme.h"
 #include "fontIds.h"
 #include "images/Logo120.h"
 #include "images/MoonIcon.h"
@@ -768,6 +771,10 @@ void SleepActivity::onEnter() {
       } else {
         return renderCustomSleepScreen();
       }
+    case (CrossPointSettings::SLEEP_SCREEN_MODE::MINIMAL_SLEEP):
+    case (CrossPointSettings::SLEEP_SCREEN_MODE::MINIMAL_STATS_SLEEP):
+    case (CrossPointSettings::SLEEP_SCREEN_MODE::DASHBOARD_SLEEP):
+      return renderThemeSleepScreen();
     case (CrossPointSettings::SLEEP_SCREEN_MODE::NOTE):
       // CrossPlay: the note chosen in Notes, drawn from its file now so it is
       // never an old picture of itself. No note, or a note since deleted, is
@@ -1154,4 +1161,53 @@ void SleepActivity::renderLastScreenSleepScreen() const {
 void SleepActivity::renderBlankSleepScreen() const {
   renderer.clearScreen();
   renderer.displayBuffer(kSleepClean);
+}
+
+void SleepActivity::renderThemeSleepScreen() const {
+  // The book being read, else the most recent one; no book, no cover screen.
+  RecentBook book;
+  bool haveBook = false;
+  for (const RecentBook& recent : RECENT_BOOKS.getBooks()) {
+    if (APP_STATE.openEpubPath.empty() || recent.path == APP_STATE.openEpubPath) {
+      book = recent;
+      haveBook = true;
+      break;
+    }
+  }
+  if (!haveBook && !APP_STATE.openEpubPath.empty()) {
+    book.path = APP_STATE.openEpubPath;
+    haveBook = true;
+  }
+  if (!haveBook) return renderDefaultSleepScreen();
+
+  // The themes draw the home-sized thumb; generate it if home never did
+  // (sleep screen picked without visiting home in a Minimal/Dashboard theme).
+  if (!book.coverBmpPath.empty()) {
+    const std::string thumbPath = UITheme::getCoverThumbPath(book.coverBmpPath, MinimalMetrics::values.homeCoverHeight);
+    if (!Storage.exists(thumbPath.c_str()) && FsHelpers::hasReflowableBookExtension(book.path)) {
+      Epub epub(book.path, "/.crosspoint");
+      if (epub.load(true, true)) epub.generateThumbBmp(MinimalMetrics::values.homeCoverHeight);
+    }
+  }
+
+  const bool inverted =
+      SETTINGS.sleepScreenCoverFilter == CrossPointSettings::SLEEP_SCREEN_COVER_FILTER::INVERTED_BLACK_AND_WHITE;
+  switch (SETTINGS.sleepScreen) {
+    case CrossPointSettings::SLEEP_SCREEN_MODE::DASHBOARD_SLEEP: {
+      DashboardTheme theme;
+      theme.drawSleepScreen(renderer, book, inverted);
+      break;
+    }
+    case CrossPointSettings::SLEEP_SCREEN_MODE::MINIMAL_STATS_SLEEP: {
+      MinimalTheme theme;
+      theme.drawSleepScreen(renderer, book, true, inverted);
+      break;
+    }
+    default: {
+      MinimalTheme theme;
+      theme.drawSleepScreen(renderer, book, false, inverted);
+      break;
+    }
+  }
+  renderer.displayBuffer(HalDisplay::HALF_REFRESH);
 }

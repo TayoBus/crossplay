@@ -16,11 +16,14 @@ SRC=../../src/apps_local/underhand
 # 2026-09-30 sync; the device links it through the JsonSax lib_dep.
 JSONSAX=../../freeink-sdk/libs/network/JsonSax
 JSON=$JSONSAX/include
-"${CXX:-c++}" -std=c++17 -Wall -Wextra -Werror -O2 -I$SRC -I$JSON \
+"${CC:-cc}" -O2 -I../../lib/uzlib/src -c ../../lib/uzlib/src/tinflate.c -o "$BUILD_DIR/tinflate.o"
+"${CC:-cc}" -O2 -I../../lib/uzlib/src -c ../fontguard/stubs/uzlib_checksums.c -o "$BUILD_DIR/uzlib_checksums.o"
+"${CXX:-c++}" -std=c++17 -Wall -Wextra -Werror -O2 -I$SRC -I$JSON -I../../lib/InflateReader -I../../lib/uzlib/src \
   test_underhand.cpp $SRC/UnderhandCards.cpp $SRC/UnderhandEngine.cpp $SRC/UnderhandSave.cpp $SRC/UnderhandView.cpp \
+  $SRC/UnderhandOriginalData.cpp ../../lib/InflateReader/InflateReader.cpp "$BUILD_DIR/tinflate.o" "$BUILD_DIR/uzlib_checksums.o" \
   $JSONSAX/src/StreamingJsonParser.cpp \
   -o "$BUILD_DIR/test_underhand"
 # The seed tool links the same view and engine: a change to either that
 # breaks it fails here rather than the next time someone needs a screenshot.
-"${CXX:-c++}" -std=c++17 -Wall -Wextra -Werror -fsyntax-only -I$SRC -I$JSON ../../tools_local/underhand/seed.cpp
+"${CXX:-c++}" -std=c++17 -Wall -Wextra -Werror -fsyntax-only -I$SRC -I$JSON -I../../lib/InflateReader -I../../lib/uzlib/src ../../tools_local/underhand/seed.cpp $SRC/UnderhandOriginalData.cpp
 "$BUILD_DIR/test_underhand"

@@ -6,6 +6,14 @@ direct-download URL instead of the GitHub API, validates every field, then
 downloads the .bin named here and checks size + SHA-256 before staging it
 on SD for the neighbour firmware to write.
 
+Backward compatibility: pre-signing CrossPlay builds (<=4cb1c6d5) reject
+a non-null signature outright ("manifest invalid"), so CI also publishes
+an unsigned compat copy as manifest.json via --compat-out, while current
+firmware fetches the signed manifest from manifest-signed.json and
+requires a valid signature. The compat copy is identical except
+signature=null; old devices stage it and the neighbour writer accepts
+absent signatures during the transition.
+
 Phase 4 signing: when the OTA_SIGNING_KEY environment variable holds a
 base64 32-byte Ed25519 seed (GitHub Actions secret, same key in both
 repos), `signature` is the base64 Ed25519 signature over the canonical
@@ -139,7 +147,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bin", required=True, help="path to the built .bin")
     parser.add_argument("--commit", required=True, help="full 40-hex commit SHA")
-    parser.add_argument("--out", required=True, help="manifest.json path to write")
+    parser.add_argument("--out", required=True, help="signed manifest path to write")
+    parser.add_argument("--compat-out", default=None,
+                        help="also write an unsigned copy (signature null) for pre-signing firmware")
     parser.add_argument(
         "--built-at",
         default=None,
@@ -192,11 +202,18 @@ def main():
                                     else "none (OTA_SIGNING_KEY not set)"))
     # Write beside the target, then rename, so a half-written manifest is
     # never the file a reader (or the release upload) picks up.
-    tmp = args.out + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(manifest, f, indent=2)
-        f.write("\n")
-    os.replace(tmp, args.out)
+    def write(path, data):
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+            f.write("\n")
+        os.replace(tmp, path)
+
+    write(args.out, manifest)
+    if args.compat_out:
+        compat = dict(manifest, signature=None)
+        write(args.compat_out, compat)
+        print(f"compat manifest (unsigned, pre-signing firmware): {args.compat_out}")
     print(f"manifest: {args.out} commit={args.commit[:7]} size={size} sha256={digest.hexdigest()}")
     return 0
 

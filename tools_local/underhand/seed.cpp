@@ -67,8 +67,11 @@ int main(int argc, char** argv) {
   }
   auto cards = std::make_unique<Cards>();
   const char* why = nullptr;
-  if (!CardsReader::read(*cards, CardsReader::File::Gods, kGodsJson, sizeof(kGodsJson) - 1, &why) ||
-      !CardsReader::read(*cards, CardsReader::File::Cards, kCardsJson, sizeof(kCardsJson) - 1, &why)) {
+  auto buf = std::make_unique<char[]>(kCardsJsonSize);
+  if (!inflateOriginalData(kGodsJsonDeflate, sizeof(kGodsJsonDeflate), buf.get(), kGodsJsonSize) ||
+      !CardsReader::read(*cards, CardsReader::File::Gods, buf.get(), kGodsJsonSize, &why) ||
+      !inflateOriginalData(kCardsJsonDeflate, sizeof(kCardsJsonDeflate), buf.get(), kCardsJsonSize) ||
+      !CardsReader::read(*cards, CardsReader::File::Cards, buf.get(), kCardsJsonSize, &why)) {
     std::fprintf(stderr, "cards: %s\n", why);
     return 1;
   }

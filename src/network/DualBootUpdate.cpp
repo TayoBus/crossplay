@@ -236,7 +236,12 @@ enum class ManifestIdentity { None, Own, Neighbour };
 
 bool parseManifestJson(const std::string& json, Manifest& out, const ManifestIdentity identity) {
   JsonDocument doc;
-  if (deserializeJson(doc, json)) return false;
+  const DeserializationError jsonErr = deserializeJson(doc, json);
+  if (jsonErr) {
+    LOG_ERR("DBOTA", "manifest JSON parse failed: %s (%u bytes, first %.40s)", jsonErr.c_str(),
+            static_cast<unsigned>(json.size()), json.c_str());
+    return false;
+  }
   Manifest m;
   m.schema = doc["schema"] | 0;
   m.project = doc["project"] | "";
@@ -261,20 +266,26 @@ bool parseManifestJson(const std::string& json, Manifest& out, const ManifestIde
   m.previousCommit = doc["previous_commit"] | "";
   m.failReason = doc["fail_reason"] | "";
 
-  if (m.schema != 1) return false;
-  if (!isLowerHex(m.commit, 40) || m.shortCommit != m.commit.substr(0, 7)) return false;
-  if (!isLowerHex(m.sha256, 64)) return false;
-  if (m.size == 0 || m.size > kMaxBinSize) return false;
-  if (!isIsoUtc(m.builtAt)) return false;
+  if (m.schema != 1 || !isLowerHex(m.commit, 40) || m.shortCommit != m.commit.substr(0, 7) ||
+      !isLowerHex(m.sha256, 64) || m.size == 0 || m.size > kMaxBinSize || !isIsoUtc(m.builtAt)) {
+    LOG_ERR("DBOTA", "manifest fields invalid: schema=%d commit=%s short=%s size=%llu built=%s sha=%.12s", m.schema,
+            m.commit.c_str(), m.shortCommit.c_str(), static_cast<unsigned long long>(m.size), m.builtAt.c_str(),
+            m.sha256.c_str());
+    return false;
+  }
   if (identity == ManifestIdentity::Own) {
     // Exact identity for this fork's dev-latest CrossPlay build. A
     // manifest for anything else -- upstream, another board, another
-    // slot or table -- is refused, not adapted. A present signature must
-    // verify; absent is allowed (and logged by the caller) until both
-    // repos' CI sign.
-    if (!identityIsOwn(m)) return false;
-    if (verifyManifestSignature(m) == SignatureStatus::Invalid) {
-      LOG_ERR("DBOTA", "release manifest signature present but invalid; refusing");
+    // slot or table -- is refused, not adapted. The signed manifest URL
+    // is fetched, so the signature must be present and valid; the
+    // unsigned compat manifest.json exists only for pre-signing builds.
+    if (!identityIsOwn(m)) {
+      LOG_ERR("DBOTA", "manifest identity not own: %s %s %s %s %s", m.project.c_str(), m.repo.c_str(),
+              m.asset.c_str(), m.slot.c_str(), m.minTable.c_str());
+      return false;
+    }
+    if (verifyManifestSignature(m) != SignatureStatus::Valid) {
+      LOG_ERR("DBOTA", "release manifest signature missing or invalid; refusing");
       return false;
     }
   } else if (identity == ManifestIdentity::Neighbour) {
@@ -282,7 +293,11 @@ bool parseManifestJson(const std::string& json, Manifest& out, const ManifestIde
     // included, and the Ed25519 signature must be present and valid:
     // CrossPlay stages and later writes the neighbour slot from this
     // manifest, so unsigned is refused, not logged-and-allowed.
-    if (!identityIsNeighbour(m) || m.asset != neighbourReleaseAsset(m)) return false;
+    if (!identityIsNeighbour(m) || m.asset != neighbourReleaseAsset(m)) {
+      LOG_ERR("DBOTA", "manifest identity not neighbour: %s %s %s %s %s", m.project.c_str(), m.repo.c_str(),
+              m.asset.c_str(), m.slot.c_str(), m.minTable.c_str());
+      return false;
+    }
     if (verifyManifestSignature(m) != SignatureStatus::Valid) {
       LOG_ERR("DBOTA", "neighbour manifest signature missing or invalid; refusing");
       return false;
@@ -395,7 +410,10 @@ std::string canonicalManifestString(const Manifest& m) {
 SignatureStatus verifyManifestSignature(const Manifest& m) {
   if (m.signature.empty()) return SignatureStatus::Absent;
   uint8_t sig[64];
-  if (!base64Decode64(m.signature, sig)) return SignatureStatus::Invalid;
+  if (!base64Decode64(m.signature, sig)) {
+    LOG_ERR("DBOTA", "manifest signature not strict base64-64 (len %u)", static_cast<unsigned>(m.signature.size()));
+    return SignatureStatus::Invalid;
+  }
   const std::string canonical = canonicalManifestString(m);
   const bool ok =
       ed25519::verify(kOtaSigningPublicKey, sig, reinterpret_cast<const uint8_t*>(canonical.data()), canonical.size());
@@ -431,9 +449,6 @@ Error fetchManifestFrom(const char* url, const ManifestIdentity identity, Manife
   if (!parseManifestJson(json, out, identity)) {
     LOG_ERR("DBOTA", "manifest validation failed");
     return Error::InvalidManifest;
-  }
-  if (out.signature.empty()) {
-    LOG_INF("DBOTA", "release manifest unsigned (allowed until both repos sign)");
   }
   LOG_INF("DBOTA", "manifest: %s commit %s built %s size %llu", out.project.c_str(), out.shortCommit.c_str(),
           out.builtAt.c_str(), static_cast<unsigned long long>(out.size));

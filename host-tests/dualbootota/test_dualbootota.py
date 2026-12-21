@@ -82,9 +82,15 @@ with tempfile.TemporaryDirectory() as tmp:
         check(r.returncode != 0, f"make_dev_manifest accepted {bad_args}")
 
 # --- 2. Device fetches only this fork's dev-latest --------------------------
-for url in ("https://github.com/TayoBus/crossplay/releases/download/dev-latest/manifest.json",
+for url in ("https://github.com/TayoBus/crossplay/releases/download/dev-latest/manifest-signed.json",
             "https://github.com/TayoBus/crossplay/releases/download/dev-latest/crossplay-sticky-dev.bin"):
     check(url in CORE_H, f"missing direct-download URL {url}")
+# Pre-signing builds fetch manifest.json and reject a non-null signature,
+# so CI must keep publishing the unsigned compat copy alongside the signed
+# manifest current firmware fetches.
+check("--compat-out manifest.json" in WF and "manifest-signed.json" in WF,
+      "CI must publish signed + unsigned compat manifests")
+check("manifest-signed.json" in CORE_H, "current firmware must fetch the signed manifest")
 for forbidden in ("ma-r-s", "crosspoint-reader", "api.github.com", "releases/latest"):
     check(forbidden not in CORE and forbidden not in ACT,
           f"dual-boot update must not reference {forbidden}")
@@ -305,7 +311,7 @@ int main(int argc, char** argv) {
 # before it is appended to the URL, a valid signature is required (not
 # merely checked when present), and the signed manifest is staged
 # verbatim so apply-time verification still passes.
-for url in ("https://github.com/rezhajulio/muse-gadget-sdk/releases/download/dev-latest/manifest.json",
+for url in ("https://github.com/rezhajulio/muse-gadget-sdk/releases/download/dev-latest/manifest-signed.json",
             "https://github.com/rezhajulio/muse-gadget-sdk/releases/download/dev-latest/"):
     check(url in CORE_H, f"missing neighbour direct-download URL {url}")
 for needle in ("parseNeighbourReleaseManifest", "fetchNeighbourReleaseManifest",

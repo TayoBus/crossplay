@@ -1,0 +1,35 @@
+{
+	"tutorial" : 0,
+	"num_gods": 7,
+	"previous_summon":"",
+	"names" : {
+		"0":"Uhl'uht'c",
+		"1":"Wiindigoo",
+		"2":"Rhybaax",
+		"3":"Yacare",
+		"4":"God of Beginnings",
+		"5":"Kekujira",
+		"6":"Jhai'lungr"
+	},
+	"progress": {
+		"Uhl'uht'c":0,
+		"Wiindigoo":0,
+		"Rhybaax":0,
+		"Yacare":0,
+		"God of Beginnings":0,
+		"Kekujira":0,
+		"Jhai'lungr":0
+	},
+	"unlocked_cards":{
+		"Uhl'uht'c":[22, 25],
+		"Wiindigoo":[23, 97],
+		"Rhybaax":[21, 70],
+		"Yacare":[38, 111],
+		"God of Beginnings":[96,98],
+		"Kekujira":[72, 113],
+		"Jhai'lungr":[112, 114]
+	},
+	"settings": {
+		"master_volume" : 3
+	}
+}

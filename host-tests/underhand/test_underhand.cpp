@@ -31,6 +31,15 @@ using namespace underhand;
 
 namespace {
 
+std::string realGodsJson() {
+  std::string out(kGodsJsonSize, '\0');
+  return inflateOriginalData(kGodsJsonDeflate, sizeof(kGodsJsonDeflate), out.data(), out.size()) ? out : std::string();
+}
+std::string realCardsJson() {
+  std::string out(kCardsJsonSize, '\0');
+  return inflateOriginalData(kCardsJsonDeflate, sizeof(kCardsJsonDeflate), out.data(), out.size()) ? out : std::string();
+}
+
 int failures = 0;
 int checks = 0;
 
@@ -1155,8 +1164,8 @@ void theTwoResetsKeepWhatTheySay() {
 void everyLessonShowsItsPoint() {
   auto cards = std::make_unique<Cards>();
   const char* why = nullptr;
-  CHECK(CardsReader::read(*cards, CardsReader::File::Gods, kGodsJson, sizeof(kGodsJson) - 1, &why));
-  CHECK(CardsReader::read(*cards, CardsReader::File::Cards, kCardsJson, sizeof(kCardsJson) - 1, &why));
+  CHECK(CardsReader::read(*cards, CardsReader::File::Gods, realGodsJson().data(), kGodsJsonSize, &why));
+  CHECK(CardsReader::read(*cards, CardsReader::File::Cards, realCardsJson().data(), kCardsJsonSize, &why));
   if (failures) return;
   view::Tokens chip[4];
   for (const view::GuideLesson& l : view::kGuide) {
@@ -1478,14 +1487,14 @@ void embeddedCardsAreTheOriginalFiles(const char* dir) {
   const std::string gods = withoutCR(readFile(std::string(dir) + "/savedatafiletemplate.json"));
   const std::string json = withoutCR(readFile(std::string(dir) + "/cardwip.json"));
   CHECK(!gods.empty() && !json.empty());
-  CHECK(gods == std::string(kGodsJson));
-  CHECK(json == std::string(kCardsJson));
+  CHECK(gods == realGodsJson());
+  CHECK(json == realCardsJson());
 }
 
 std::unique_ptr<Cards> realCards() {
   auto cards = std::make_unique<Cards>();
-  const std::string gods(kGodsJson);
-  const std::string json(kCardsJson);
+  const std::string gods = realGodsJson();
+  const std::string json = realCardsJson();
   CHECK(CardsReader::read(*cards, CardsReader::File::Gods, gods.data(), gods.size()));
   CHECK(CardsReader::read(*cards, CardsReader::File::Cards, json.data(), json.size()));
   return cards;
@@ -1582,8 +1591,8 @@ void theScreenSaysWhatHappened() {
 
 void playsTheRealCards() {
   auto cards = std::make_unique<Cards>();
-  const std::string gods(kGodsJson);
-  const std::string json(kCardsJson);
+  const std::string gods = realGodsJson();
+  const std::string json = realCardsJson();
   const char* why = nullptr;
   CHECK(CardsReader::read(*cards, CardsReader::File::Gods, gods.data(), gods.size(), &why));
   CHECK(CardsReader::read(*cards, CardsReader::File::Cards, json.data(), json.size(), &why));

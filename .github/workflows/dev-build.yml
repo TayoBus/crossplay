@@ -80,11 +80,15 @@ jobs:
           # stable dev-latest download URL, validates it, then stages the
           # .bin on SD for the neighbour firmware to write. Schema and
           # rationale: scripts_local/make_dev_manifest.py.
+          # manifest-signed.json: current firmware, signature required.
+          # manifest.json: unsigned compat copy for pre-signing builds,
+          # whose parser rejects a non-null signature.
           python3 scripts_local/make_dev_manifest.py \
-            --bin crossplay-sticky-dev.bin --commit "$GITHUB_SHA" --out manifest.json
-          cat manifest.json
+            --bin crossplay-sticky-dev.bin --commit "$GITHUB_SHA" \
+            --out manifest-signed.json --compat-out manifest.json
+          cat manifest-signed.json
           sha256sum "firmware-sticky-${short_sha}.bin" crossplay-sticky-dev.bin \
-            "partition-table-sticky-dualboot-v3-${short_sha}.bin" manifest.json | tee SHA256SUMS.txt
+            "partition-table-sticky-dualboot-v3-${short_sha}.bin" manifest.json manifest-signed.json | tee SHA256SUMS.txt
           ls -lh "firmware-sticky-${short_sha}.bin"
 
       - name: Upload firmware artifact
@@ -126,7 +130,7 @@ jobs:
           gh release delete dev-latest --yes --cleanup-tag 2>/dev/null || true
           gh release create dev-latest \
             "firmware-sticky-${short_sha}.bin" crossplay-sticky-dev.bin \
-            "partition-table-sticky-dualboot-v3-${short_sha}.bin" SHA256SUMS.txt manifest.json \
+            "partition-table-sticky-dualboot-v3-${short_sha}.bin" SHA256SUMS.txt manifest.json manifest-signed.json \
             --prerelease --target "$GITHUB_SHA" \
             --title "CrossPlay Sticky dev (${short_sha})" \
             --notes-file release-notes.md

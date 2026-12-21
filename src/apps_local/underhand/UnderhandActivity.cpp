@@ -215,6 +215,30 @@ std::unique_ptr<Activity> UnderhandActivity::create(GfxRenderer& renderer, Mappe
   return makeUniqueNoThrow<UnderhandActivity>(renderer, mappedInput);
 }
 
+namespace {
+
+// The embedded JSON is raw-deflate compressed (~275 KB -> ~12 KB flash);
+// expand each file into one reused heap buffer (PSRAM-backed on Sticky)
+// and hand it to the reader exactly as the file would be read.
+bool loadOriginalCards(uh::Cards& cards, const char** why) {
+  auto buf = makeUniqueNoThrow<char[]>(uh::kCardsJsonSize);
+  if (!buf) {
+    *why = "OOM expanding card data";
+    return false;
+  }
+  if (!uh::inflateOriginalData(uh::kGodsJsonDeflate, sizeof(uh::kGodsJsonDeflate), buf.get(), uh::kGodsJsonSize) ||
+      !uh::CardsReader::read(cards, uh::CardsReader::File::Gods, buf.get(), uh::kGodsJsonSize, why)) {
+    return false;
+  }
+  if (!uh::inflateOriginalData(uh::kCardsJsonDeflate, sizeof(uh::kCardsJsonDeflate), buf.get(), uh::kCardsJsonSize) ||
+      !uh::CardsReader::read(cards, uh::CardsReader::File::Cards, buf.get(), uh::kCardsJsonSize, why)) {
+    return false;
+  }
+  return true;
+}
+
+}  // namespace
+
 void UnderhandActivity::onEnter() {
   Activity::onEnter();
   toybox::ensureFonts(renderer);
@@ -225,11 +249,7 @@ void UnderhandActivity::onEnter() {
     LOG_ERR("UNDERHAND", "OOM: %d bytes for the cards and %d for the screen", static_cast<int>(sizeof(uh::Cards)),
             static_cast<int>(sizeof(ui::CardModel)));
     view = View::Broken;
-  } else if (!uh::CardsReader::read(*cards, uh::CardsReader::File::Gods, uh::kGodsJson, sizeof(uh::kGodsJson) - 1,
-                                    &why) ||
-             !uh::CardsReader::read(*cards, uh::CardsReader::File::Cards, uh::kCardsJson, sizeof(uh::kCardsJson) - 1,
-                                    &why) ||
-             !uh::rulesFit(*cards, &why)) {
+  } else if (!loadOriginalCards(*cards, &why) || !uh::rulesFit(*cards, &why)) {
     LOG_ERR("UNDERHAND", "Cards refused: %s", why ? why : "?");
     view = View::Broken;
   } else {

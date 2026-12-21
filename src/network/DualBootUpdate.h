@@ -39,11 +39,14 @@
 
 namespace dualboot_update {
 
-// Stable direct-download URLs (302 to the CDN). Deliberately NOT the
+// Stable direct-download URLs (302 to the CDN). Current firmware fetches
+// manifest-signed.json and requires a valid signature; manifest.json in
+// the same release is the unsigned compat copy for pre-signing builds,
+// whose parser rejects a non-null signature ("manifest invalid"). Deliberately NOT the
 // upstream CrossPlay release sources in ReleaseSources.h and NOT the
 // GitHub API: dev-latest is a prerelease, so releases/latest never
 // returns it, and the API would cost a rate limit and a 32 KB parse.
-constexpr const char* kManifestUrl = "https://github.com/TayoBus/crossplay/releases/download/dev-latest/manifest.json";
+constexpr const char* kManifestUrl = "https://github.com/TayoBus/crossplay/releases/download/dev-latest/manifest-signed.json";
 constexpr const char* kBinUrl =
     "https://github.com/TayoBus/crossplay/releases/download/dev-latest/crossplay-sticky-dev.bin";
 // Muse's dev-latest asset is versioned (muse-sticky-dualboot-<short>.bin,
@@ -51,7 +54,7 @@ constexpr const char* kBinUrl =
 // manifest asset -- appended only after the asset matches that exact
 // pattern for the manifest commit, never taken from the manifest blindly.
 constexpr const char* kNeighbourManifestUrl =
-    "https://github.com/rezhajulio/muse-gadget-sdk/releases/download/dev-latest/manifest.json";
+    "https://github.com/rezhajulio/muse-gadget-sdk/releases/download/dev-latest/manifest-signed.json";
 constexpr const char* kNeighbourBinBaseUrl =
     "https://github.com/rezhajulio/muse-gadget-sdk/releases/download/dev-latest/";
 

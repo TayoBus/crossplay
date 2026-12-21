@@ -305,6 +305,40 @@ int main(int argc, char** argv) {
         check(not verify(pub_bytes, sig_bytes, canon + b"x"), "device verifier accepted wrong message")
         check(verify(_rfc_pub, _rfc_sig, b""), "device verifier rejected RFC 8032 vector")
 
+# The device base64-decodes the signature before verifying; a 64-byte
+# signature is 88 base64 chars ending in '==' (64 is 1 mod 3). Extract
+# the real decoder from the core and run it, so the padding shape the
+# release actually publishes is the shape under test.
+_b64_fn = re.search(r"bool base64Decode64\(.*?\n\}\n", CORE, re.S)
+check(_b64_fn is not None, "base64Decode64 not found in core")
+if _b64_fn:
+    with tempfile.TemporaryDirectory() as tmp:
+        harness = os.path.join(tmp, "b64.cpp")
+        with open(harness, "w") as f:
+            f.write("#include <cstdint>\n#include <string>\n#include <cstdio>\n")
+            f.write(_b64_fn.group(0))
+            f.write("""
+int main(int argc, char** argv) {
+  uint8_t out[64];
+  if (!base64Decode64(argv[1], out)) return 1;
+  for (int i = 0; i < 64; ++i) std::printf("%02x", out[i]);
+  std::printf("\\n");
+  return 0;
+}
+""")
+        exe = os.path.join(tmp, "b64")
+        r = subprocess.run(["g++", "-O2", "-std=c++20", harness, "-o", exe],
+                           capture_output=True, text=True)
+        check(r.returncode == 0, f"base64Decode64 host compile failed: {r.stderr[:400]}")
+        if r.returncode == 0:
+            sig_b64 = _b64.b64encode(sig_bytes).decode()
+            check(sig_b64.endswith("=="), "test signature must carry '==' padding")
+            rr = subprocess.run([exe, sig_b64], capture_output=True, text=True)
+            check(rr.returncode == 0 and rr.stdout.strip() == sig_bytes.hex(),
+                  "device base64 decoder rejected/mangled a real '=='-padded signature")
+            rr = subprocess.run([exe, sig_b64[:-2] + "A="], capture_output=True, text=True)
+            check(rr.returncode != 0, "device base64 decoder accepted single-pad signature")
+
 # --- 10. CrossPlay downloads Muse's update itself ---------------------------
 # Neighbour manifest/bin URLs are the muse-gadget-sdk dev-latest direct
 # downloads; the versioned asset name is validated against the commit

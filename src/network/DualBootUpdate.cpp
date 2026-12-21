@@ -119,8 +119,9 @@ std::string hexDigest(const uint8_t digest[32]) {
 }
 
 bool base64Decode64(const std::string& in, uint8_t out[64]) {
-  // Strict: exactly 88 chars with one '=' pad (64 bytes), standard alphabet.
-  if (in.size() != 88 || in[87] != '=' || in[86] == '=') return false;
+  // Strict: exactly 88 chars with '==' padding (64 bytes is 1 mod 3, so
+  // the last group holds one byte), standard alphabet.
+  if (in.size() != 88 || in[86] != '=' || in[87] != '=') return false;
   const auto val = [](const char c) -> int {
     if (c >= 'A' && c <= 'Z') return c - 'A';
     if (c >= 'a' && c <= 'z') return c - 'a' + 26;
@@ -132,8 +133,8 @@ bool base64Decode64(const std::string& in, uint8_t out[64]) {
   for (size_t i = 0, o = 0; i < 88; i += 4) {
     int v[4];
     for (int j = 0; j < 4; ++j) {
-      if (i + j == 87) {
-        v[j] = 0;
+      if (i + j >= 86) {
+        v[j] = 0;  // the two '=' pads
       } else {
         v[j] = val(in[i + j]);
         if (v[j] < 0) return false;

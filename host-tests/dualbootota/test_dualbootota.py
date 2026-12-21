@@ -148,6 +148,10 @@ check("CROSSPLAY_BUILD_COMMIT" in GIT_BRANCH and "CROSSPLAY_BUILD_DATE" in GIT_B
       "git_branch.py does not embed full commit + build date")
 check("STR_DUALBOOT_UPDATE" in SETTINGS and "otherFirmwareSlot(otherName)" in SETTINGS,
       "Dual-boot update row missing or ungated")
+# Single-boot: the other slot holds the previous CrossPlay after an OTA, so
+# the rows must gate on the foreign probe, not on any valid app.
+check("ota_boot::slotHoldsForeignFirmware(other" in SETTINGS,
+      "dual-boot rows must use the foreign-firmware probe")
 
 # --- 7. i18n parity for the new keys (en + id) -------------------------------
 en = read("lib/I18n/translations/english.yaml")

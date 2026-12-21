@@ -117,8 +117,10 @@ constexpr size_t EXTRA_ROWS_PER_SECTION = 7;
 
 // Dual boot: the other OTA slot may hold a different firmware (e.g. Muse
 // Gadget on the Sticky). Returns that partition and its app-descriptor
-// project name, or nullptr when the slot is empty/invalid. Cached: slot
-// contents cannot change while this firmware runs.
+// project name, or nullptr when the slot is empty, invalid, or holds this
+// same firmware (single-boot OTA leaves the previous CrossPlay there, and
+// that is not a neighbour). Same foreign probe the update guard uses.
+// Cached: slot contents cannot change while this firmware runs.
 const esp_partition_t* otherFirmwareSlot(std::string& projectName) {
 #ifdef SIMULATOR
   // No OTA slots on the desktop; the Switch Firmware row stays hidden.
@@ -132,25 +134,13 @@ const esp_partition_t* otherFirmwareSlot(std::string& projectName) {
     probed = true;
     const esp_partition_t* running = esp_ota_get_running_partition();
     if (running) {
-      const auto otherSubtype = running->subtype == ESP_PARTITION_SUBTYPE_APP_OTA_0
-                                    ? ESP_PARTITION_SUBTYPE_APP_OTA_1
-                                    : ESP_PARTITION_SUBTYPE_APP_OTA_0;
-      const esp_partition_t* other =
-          esp_partition_find_first(ESP_PARTITION_TYPE_APP, otherSubtype, nullptr);
-      // Image header magic 0xE9 at 0; esp_app_desc_t at 0x20 with magic
-      // 0xABCD5432, version[32] at +16, project_name[32] at +48.
-      uint8_t header[0x20 + 80] = {};
-      if (other && esp_partition_read(other, 0, header, sizeof(header)) == ESP_OK && header[0] == 0xE9) {
-        uint32_t descMagic = 0;
-        std::memcpy(&descMagic, header + 0x20, sizeof(descMagic));
-        if (descMagic == 0xABCD5432u) {
-          char name[33] = {};
-          std::memcpy(name, header + 0x20 + 48, 32);
-          if (name[0] != '\0' && name[0] != static_cast<char>(0xFF)) {
-            cachedSlot = other;
-            cachedName = name;
-          }
-        }
+      const auto otherSubtype = running->subtype == ESP_PARTITION_SUBTYPE_APP_OTA_0 ? ESP_PARTITION_SUBTYPE_APP_OTA_1
+                                                                                    : ESP_PARTITION_SUBTYPE_APP_OTA_0;
+      const esp_partition_t* other = esp_partition_find_first(ESP_PARTITION_TYPE_APP, otherSubtype, nullptr);
+      char name[33] = {};
+      if (other && ota_boot::slotHoldsForeignFirmware(other, name, sizeof(name))) {
+        cachedSlot = other;
+        cachedName = name;
       }
     }
   }
@@ -269,7 +259,7 @@ void SettingsActivity::rebuildSettings() {
     addAction(SettingsSection::General, StrId::STR_CHECK_UPDATES, SettingAction::CheckForUpdates);
     addAction(SettingsSection::General, StrId::STR_SD_FIRMWARE_UPDATE, SettingAction::SdFirmwareUpdate);
   }
-  // Dual boot: only offered when the other OTA slot holds a valid app.
+  // Dual boot: only offered when the other OTA slot holds foreign firmware.
   {
     std::string otherName;
     if (otherFirmwareSlot(otherName)) {

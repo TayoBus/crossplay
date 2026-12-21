@@ -40,6 +40,12 @@ struct DashboardLayout {
 };
 
 DashboardLayout layoutForContent(const GfxRenderer& renderer, Rect content) {
+  // The stats column and footer right-align to the content's right edge, so
+  // the content itself carries the side padding (as Lyra's home tile does);
+  // flush to the panel edge they read as clipped on hardware.
+  const int sidePad = std::min(DashboardMetrics::values.contentSidePadding, std::max(0, content.width / 2));
+  content.x += sidePad;
+  content.width -= 2 * sidePad;
   const int footerH = std::max(kFooterIconSize, renderer.getLineHeight(UI_10_FONT_ID));
   const Rect footer{content.x, content.y + content.height - footerH, content.width, footerH};
   const int textBottom = footer.y - kTitleChapterGap;
@@ -88,7 +94,15 @@ void drawDashboardStats(const GfxRenderer& renderer, const Rect& bounds, const r
   const int blockH = statsBlockHeight(renderer);
   constexpr int kRowCount = 6;
   const auto rowY = [&](const int index) {
-    const int remainingH = std::max(0, bounds.height - blockH * kRowCount);
+    // A short tile (the home menu needs its rows too) cannot hold six full
+    // blocks: compress the pitch so the last row still draws instead of
+    // being dropped by drawStatsRow's bounds guard. The glyphs leave enough
+    // of each line height empty that the rows do not touch.
+    if (bounds.height < blockH * kRowCount) {
+      const int pitch = std::max(0, (bounds.height - blockH) / (kRowCount - 1));
+      return bounds.y + index * pitch;
+    }
+    const int remainingH = bounds.height - blockH * kRowCount;
     const int gap = remainingH / (kRowCount - 1);
     const int remainder = remainingH % (kRowCount - 1);
     return bounds.y + index * (blockH + gap) + std::min(index, remainder);
@@ -167,8 +181,8 @@ void drawRightAlignedIconLabel(const GfxRenderer& renderer, const uint8_t* icon,
   const int labelW = renderer.getTextWidth(UI_10_FONT_ID, visible.c_str());
   const int lineH = renderer.getLineHeight(UI_10_FONT_ID);
   const int textX = rightX - labelW;
-  MinimalTheme::drawIconInk(renderer, icon, textX - kFooterIconTextGap - kFooterIconSize,
-                            centerY - kFooterIconSize / 2, kFooterIconSize, inverted);
+  MinimalTheme::drawIconInk(renderer, icon, textX - kFooterIconTextGap - kFooterIconSize, centerY - kFooterIconSize / 2,
+                            kFooterIconSize, inverted);
   renderer.drawText(UI_10_FONT_ID, textX, centerY - lineH / 2, visible.c_str(), !inverted);
 }
 

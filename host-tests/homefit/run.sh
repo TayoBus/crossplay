@@ -14,8 +14,11 @@ python3 - > "$BUILD_DIR/theme_metrics.h" <<'PY'
 import re, sys
 base = open("../../src/components/themes/BaseTheme.h").read()
 def field(text, name):
-    m = re.search(r"\." + name + r"\s*=\s*(-?\d+)", text)
-    return int(m.group(1)) if m else None
+    # Designated initializers (.name = N) and the Minimal/Dashboard style of
+    # mutating an inherited copy (v.name = N) both count; the last assignment
+    # in the file wins, as it does in the constexpr.
+    ms = re.findall(r"(?:\.|v\.)" + name + r"\s*=\s*(-?\d+)", text)
+    return int(ms[-1]) if ms else None
 themes = {}
 def metrics(path, inherit=None):
     t = open(path).read()
@@ -34,6 +37,8 @@ themes["classic"] = metrics("../../src/components/themes/BaseTheme.h")
 themes["lyra"] = metrics("../../src/components/themes/lyra/LyraTheme.h")
 themes["lyra3"] = metrics("../../src/components/themes/lyra/Lyra3CoversTheme.h", themes["lyra"])
 themes["roundedraff"] = metrics("../../src/components/themes/roundedraff/RoundedRaffTheme.h")
+themes["minimal"] = metrics("../../src/components/themes/minimal/MinimalTheme.h", themes["lyra"])
+themes["dashboard"] = metrics("../../src/components/themes/dashboard/DashboardTheme.h", themes["minimal"])
 need = ["homeTopPadding", "homeCoverTileHeight", "homeMenuTopOffset", "verticalSpacing", "menuRowHeight",
         "menuSpacing", "contentSidePadding"]
 print("struct ThemeMetrics { const char* name; int topPadding, tile, menuOffset, verticalSpacing, rowHeight, rowGap, side; };")

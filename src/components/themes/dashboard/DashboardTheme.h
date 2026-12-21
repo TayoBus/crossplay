@@ -12,7 +12,11 @@ namespace DashboardMetrics {
 constexpr ThemeMetrics makeValues() {
   ThemeMetrics v = MinimalMetrics::values;
   v.homeCoverHeight = 300;
-  v.homeCoverTileHeight = 428;
+  // Same tile height as Minimal: at 428 the seven-row home menu (library
+  // slot plus the shelf's Games/Apps) needed 308px under a menu top at 508
+  // and the last row drew off the panel. 392 puts the menu top at 472,
+  // where seven 40px rows fit with the side-padding margin to spare.
+  v.homeCoverTileHeight = 392;
   v.menuRowHeight = 40;
   return v;
 }
@@ -23,8 +27,8 @@ constexpr ThemeMetrics values = makeValues();
 class DashboardTheme : public MinimalTheme {
  public:
   void drawRecentBookCover(GfxRenderer& renderer, Rect rect, const std::vector<RecentBook>& recentBooks,
-                           const int selectorIndex, bool& coverRendered, bool& coverBufferStored,
-                           bool& bufferRestored, std::function<bool()> storeCoverBuffer) const override;
+                           const int selectorIndex, bool& coverRendered, bool& coverBufferStored, bool& bufferRestored,
+                           std::function<bool()> storeCoverBuffer) const override;
   int homeCoverThumbHeight(const GfxRenderer& renderer) const override;
 
   void drawSleepScreen(const GfxRenderer& renderer, const RecentBook& book, bool inverted) const;

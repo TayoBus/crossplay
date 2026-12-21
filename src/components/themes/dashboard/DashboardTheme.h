@@ -12,7 +12,8 @@ namespace DashboardMetrics {
 constexpr ThemeMetrics makeValues() {
   ThemeMetrics v = MinimalMetrics::values;
   v.homeCoverHeight = 300;
-  v.homeCoverTileHeight = 392;
+  v.homeCoverTileHeight = 428;
+  v.menuRowHeight = 40;
   return v;
 }
 

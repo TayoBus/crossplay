@@ -43,7 +43,7 @@ DashboardLayout layoutForContent(const GfxRenderer& renderer, Rect content) {
   const int footerH = std::max(kFooterIconSize, renderer.getLineHeight(UI_10_FONT_ID));
   const Rect footer{content.x, content.y + content.height - footerH, content.width, footerH};
   const int textBottom = footer.y - kTitleChapterGap;
-  const int textH = 3 * renderer.getLineHeight(UI_12_FONT_ID) + kTitleTopGap;
+  const int textH = 2 * renderer.getLineHeight(UI_12_FONT_ID) + kTitleTopGap;  // title + author
   const int blockH = std::max(0, std::min(DashboardMetrics::values.homeCoverHeight, textBottom - content.y - textH));
   const int statsW = std::min(content.width, isWideScreen(renderer) ? kStatsColumnWidthWide : kStatsColumnWidth);
   const Rect coverArea{content.x, content.y, std::max(0, content.width - statsW - kCoverStatsGap), blockH};
@@ -86,7 +86,7 @@ void formatShortDate(const int32_t day, char* buf, const size_t len) {
 void drawDashboardStats(const GfxRenderer& renderer, const Rect& bounds, const readingstats::HomeStats& stats,
                         const bool black) {
   const int blockH = statsBlockHeight(renderer);
-  constexpr int kRowCount = 7;
+  constexpr int kRowCount = 6;
   const auto rowY = [&](const int index) {
     const int remainingH = std::max(0, bounds.height - blockH * kRowCount);
     const int gap = remainingH / (kRowCount - 1);
@@ -132,10 +132,6 @@ void drawDashboardStats(const GfxRenderer& renderer, const Rect& bounds, const r
 
   snprintf(value, sizeof(value), "%lu", static_cast<unsigned long>(stats.bookSessions));
   drawStatsRow(renderer, bounds, rowY(row++), value, tr(STR_STATS_SESSIONS_LBL), black);
-
-  const uint32_t avgSeconds = stats.bookSessions > 0 ? stats.bookSeconds / stats.bookSessions : 0;
-  MinimalTheme::formatDuration(avgSeconds, value, sizeof(value));
-  drawStatsRow(renderer, bounds, rowY(row++), value, tr(STR_STATS_AVG_SESSION_LBL), black);
 
   if (finished) {
     formatShortDate(stats.bookFinishedDay, value, sizeof(value));

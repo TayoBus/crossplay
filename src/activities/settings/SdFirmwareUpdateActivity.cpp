@@ -105,12 +105,14 @@ bool SdFirmwareUpdateActivity::validateFirmware() {
   // Dual boot: refuse before confirmation if the destination slot holds a
   // different firmware; flashing would destroy it.
   char foreignName[33] = {};
+#ifndef SIMULATOR
   if (ota_boot::slotHoldsForeignFirmware(dest, foreignName, sizeof(foreignName))) {
     LOG_ERR("FW", "SD update refused: slot %s holds foreign firmware '%s'", dest->label, foreignName);
     errorMessage = tr(STR_UPDATE_FOREIGN_SLOT);
     noteRefused("foreign_slot");
     return false;
   }
+#endif
   const size_t partitionLimit = dest->size;
   if (firmwareSize > partitionLimit) {
     LOG_ERR("FW", "firmware (%u bytes) exceeds partition (%u bytes)", static_cast<unsigned>(firmwareSize),

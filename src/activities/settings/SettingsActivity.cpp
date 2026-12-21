@@ -119,6 +119,11 @@ constexpr size_t EXTRA_ROWS_PER_SECTION = 7;
 // project name, or nullptr when the slot is empty/invalid. Cached: slot
 // contents cannot change while this firmware runs.
 const esp_partition_t* otherFirmwareSlot(std::string& projectName) {
+#ifdef SIMULATOR
+  // No OTA slots on the desktop; the Switch Firmware row stays hidden.
+  projectName.clear();
+  return nullptr;
+#else
   static const esp_partition_t* cachedSlot = nullptr;
   static std::string cachedName;
   static bool probed = false;
@@ -150,6 +155,7 @@ const esp_partition_t* otherFirmwareSlot(std::string& projectName) {
   }
   projectName = cachedName;
   return cachedSlot;
+#endif
 }
 
 // CrossPlay's own General rows. Both are DEVICE-wide: what the device reports,
@@ -559,9 +565,11 @@ void SettingsActivity::toggleSelectedSetting() {
           if (selection != 1) return;
           // UNDEFINED, not NEW: the neighbour firmware is already installed
           // and may never mark itself valid for rollback purposes.
+#ifndef SIMULATOR
           if (ota_boot::switchTo(other, ota_boot::kOtaImgUndefined)) {
             esp_restart();
           }
+#endif
           const char* const done[] = {tr(STR_OK_BUTTON)};
           optionPopup.showMessage(tr(STR_SWITCH_FIRMWARE), tr(STR_ERROR_GENERAL_FAILURE), done, 1, 0, nullptr);
           requestUpdate();

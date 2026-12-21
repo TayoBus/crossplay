@@ -84,7 +84,7 @@ int progressBlockHeight(const GfxRenderer& renderer) {
 Rect coverRectForContent(const GfxRenderer& renderer, Rect content, const bool statsSleep = false) {
   const int statsHeight = statsSleep ? std::max(kStatsIconSize, renderer.getLineHeight(UI_10_FONT_ID)) : 0;
   content.height = std::max(0, content.height - progressBlockHeight(renderer) - statsHeight);
-  const int frameW = MinimalMetrics::values.homeCoverHeight * 3 / 5;
+  const int frameW = MinimalMetrics::values.homeCoverHeight * 4 / 5;
   return CalibratedThemeLayout::fitCover(content, frameW, MinimalMetrics::values.homeCoverHeight, true);
 }
 

@@ -16,8 +16,6 @@
 #include "components/UITheme.h"
 #include "fontIds.h"
 
-
-
 namespace {
 
 std::string formatLine(const char* fmt, const std::string& a, const std::string& b) {
@@ -113,7 +111,7 @@ void DualBootUpdateActivity::onWifiSelectionComplete(const bool success) {
   const auto res = dualboot_update::fetchReleaseManifest(available);
   if (res != dualboot_update::Error::Ok) {
     fail(res == dualboot_update::Error::InvalidManifest ? tr(STR_DUALBOOT_INVALID_MANIFEST)
-                                              : tr(STR_DUALBOOT_CHECK_FAILED));
+                                                        : tr(STR_DUALBOOT_CHECK_FAILED));
     return;
   }
   if (available.commit == dualboot_update::runningCommit()) {
@@ -269,7 +267,8 @@ void DualBootUpdateActivity::render(RenderLock&&) {
   renderer.clearScreen();
   GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, tr(STR_DUALBOOT_UPDATE));
 
-  const auto runningLine = formatLine(tr(STR_DUALBOOT_RUNNING), dualboot_update::runningShortCommit(), dualboot_update::runningBuildDate());
+  const auto runningLine =
+      formatLine(tr(STR_DUALBOOT_RUNNING), dualboot_update::runningShortCommit(), dualboot_update::runningBuildDate());
 
   if (state == State::CHECKING) {
     renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, tr(STR_DUALBOOT_CHECKING));
@@ -287,11 +286,14 @@ void DualBootUpdateActivity::render(RenderLock&&) {
     if (static_cast<unsigned int>(percent) == lastRenderedPercent) return;
     lastRenderedPercent = static_cast<unsigned int>(percent);
     renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 - lineStep, tr(STR_DUALBOOT_DOWNLOADING));
-    GUI.drawProgressBar(renderer,
-                        Rect{x, pageHeight / 2, pageWidth - x * 2, metrics.progressBarHeight}, percent, 100);
-    const std::string bytes = std::to_string(downloaded) + " / " + std::to_string(total);
-    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 + metrics.progressBarHeight + metrics.verticalSpacing,
-                              bytes.c_str());
+    GUI.drawProgressBar(renderer, Rect{x, pageHeight / 2, pageWidth - x * 2, metrics.progressBarHeight}, percent, 100);
+    // Percent label is drawn by BaseTheme::drawProgressBar below the bar;
+    // the size line goes one line further down so the two never collide.
+    char buf[64];
+    std::snprintf(buf, sizeof(buf), "%.1f MB / %.1f MB", static_cast<double>(downloaded) / (1024.0 * 1024.0),
+                  static_cast<double>(total) / (1024.0 * 1024.0));
+    renderer.drawCenteredText(UI_10_FONT_ID,
+                              pageHeight / 2 + metrics.progressBarHeight + metrics.verticalSpacing + lineStep, buf);
   } else if (state == State::PENDING) {
     renderer.drawText(UI_10_FONT_ID, x, infoTop, tr(STR_DUALBOOT_PENDING), true, EpdFontFamily::BOLD);
     renderer.drawText(UI_10_FONT_ID, x, infoTop + lineStep,
@@ -321,8 +323,8 @@ void DualBootUpdateActivity::render(RenderLock&&) {
     GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   } else if (state == State::INFO) {
     const Rect bounds{x, infoTop, pageWidth - x * 2, pageHeight - infoTop};
-    UITheme::drawCenteredWrappedText(renderer, bounds, UI_10_FONT_ID, infoText.c_str(), 6, true,
-                                     EpdFontFamily::REGULAR, UITheme::TextVerticalAlignment::TOP);
+    UITheme::drawCenteredWrappedText(renderer, bounds, UI_10_FONT_ID, infoText.c_str(), 6, true, EpdFontFamily::REGULAR,
+                                     UITheme::TextVerticalAlignment::TOP);
     const auto labels = mappedInput.mapLabels(tr(STR_BACK), "", "", "");
     GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   }

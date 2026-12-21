@@ -47,10 +47,12 @@
 #include "WifiCredentialStore.h"
 #include "activities/Activity.h"
 #include "activities/ActivityManager.h"
+#include "activities/settings/DualBootUpdateActivity.h"
 #include "activities/settings/SdFirmwareUpdateActivity.h"
 #include "apps_local/Shelf.h"
 #include "apps_local/live/LiveEngine.h"
 #include "apps_local/powerprobe/PowerProbe.h"
+#include "network/DualBootUpdate.h"
 
 // How long the device sleeps before waking itself, in microseconds. 0 means
 // only the power button ends a sleep, which is how every build has behaved
@@ -1171,10 +1173,25 @@ void setup() {
   // Output polarity is resolved per render by ActivityManager (night mode
   // inverts only the reading surfaces), so nothing to restore here.
 
+  // Dual-boot OTA health confirmation (phase 3): a written CrossPlay
+  // update whose commit matches the running build is confirmed, archived
+  // as rollback, and recorded as last_applied_commit. No-op otherwise.
+  dualboot_update::confirmOwnUpdateIfWritten();
+  // Boot prompt (phase 2): a staged Muse update waiting to be written
+  // goes straight to the Dual-boot update screen on a cold boot, where
+  // the user confirms the write. Sleep wakes and silent reboots keep
+  // their normal routing; the staged update waits in Settings.
+  dualboot_update::Manifest stagedNeighbour;
+  const bool bootPromptStagedNeighbour = resume == BootResume::Splash &&
+                                         dualboot_update::stagedNeighbourUpdate(stagedNeighbour) &&
+                                         (stagedNeighbour.state == "staged" || stagedNeighbour.state == "writing");
+
   if (recoveryFirmwareMode) {
     // Skip normal home/reader routing: jump straight into the SD firmware picker.
     activityManager.replaceActivity(
         std::make_unique<SdFirmwareUpdateActivity>(renderer, mappedInputManager, /*recoveryMode=*/true));
+  } else if (bootPromptStagedNeighbour && !rebootedFromPanic) {
+    activityManager.replaceActivity(std::make_unique<DualBootUpdateActivity>(renderer, mappedInputManager));
   } else if (rebootedFromPanic) {
     // If we rebooted from a panic, go to crash report screen to show the panic info
     activityManager.goToCrashReport();

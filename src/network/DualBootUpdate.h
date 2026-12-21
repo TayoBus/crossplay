@@ -4,22 +4,36 @@
 #include <cstdint>
 #include <functional>
 #include <string>
+#include <vector>
 
-// Dual-boot OTA, CrossPlay side (phases 0+1): check the fork's own
-// dev-latest release manifest, download the new CrossPlay .bin, verify it,
-// and stage it on SD under /.dualboot-ota/ for the neighbour firmware
-// (Muse in app1) to write into app0 after the user restarts into it.
-// CrossPlay never writes a flash slot here; the stock OTA/SD paths keep
-// their foreign-slot guard exactly as before.
+// Dual-boot OTA, CrossPlay side (phases 0-4). A running firmware cannot
+// overwrite its own slot, and the stock paths refuse the neighbour's, so
+// updates are staged on SD and written by the neighbour:
+//
+//   CrossPlay stages its own update  -> Muse writes app0 (phase 1)
+//   Muse stages its own update       -> CrossPlay writes app1 (phase 2)
+//
+// Phase 3 adds health confirmation (written -> confirmed on first boot of
+// the new build), last_applied_commit loop prevention, a rollback archive
+// under /.dualboot-ota/rollback/ (last 2 builds per firmware), stale
+// manifest cleanup, and downgrade-defaults-cancel. Phase 4 adds Ed25519
+// manifest signature verification against a compiled-in public key.
+//
+// The guard exception is exactly one: applyStagedNeighbourUpdate() may
+// write app1 only for a staged manifest that passes every check (identity,
+// size, SHA-256, descriptor three-way match, chip, fits, min_table against
+// the live table, signature when present, battery) plus the user's
+// confirmation on this device. Stock OTA/SD paths keep refusing foreign
+// slots exactly as before.
 //
 // Data safety, by construction: every file this module creates, replaces,
-// or deletes lives inside /.dualboot-ota/ (the staging folder), and the
-// only names it will touch there are its own manifest, its temp manifest,
-// and the two known staged binaries. Books, settings, reading progress,
-// rollback/ archives, and every flash partition (nvs, muse_nvs, spiffs)
-// are never opened for writing. Any mismatch -- manifest fields, size,
-// SHA-256, image descriptor -- aborts before anything is staged, and a
-// failed or cancelled download removes only its own .part file.
+// or deletes lives inside /.dualboot-ota/ (staging + rollback archive), and
+// the only names it will touch there are its own manifest/temp/log, the
+// two known staged binaries, and rollback entries it recorded itself in
+// rollback.json. Books, settings, reading progress, and every flash
+// partition except the neighbour app slot (phase 2 write) and otadata
+// (explicit switch) are never opened for writing. Any mismatch aborts
+// before anything is staged or erased.
 
 namespace dualboot_update {
 
@@ -27,8 +41,7 @@ namespace dualboot_update {
 // upstream CrossPlay release sources in ReleaseSources.h and NOT the
 // GitHub API: dev-latest is a prerelease, so releases/latest never
 // returns it, and the API would cost a rate limit and a 32 KB parse.
-constexpr const char* kManifestUrl =
-    "https://github.com/TayoBus/crossplay/releases/download/dev-latest/manifest.json";
+constexpr const char* kManifestUrl = "https://github.com/TayoBus/crossplay/releases/download/dev-latest/manifest.json";
 constexpr const char* kBinUrl =
     "https://github.com/TayoBus/crossplay/releases/download/dev-latest/crossplay-sticky-dev.bin";
 
@@ -36,38 +49,62 @@ constexpr const char* kStagingDir = "/.dualboot-ota";
 constexpr const char* kSdManifestPath = "/.dualboot-ota/manifest.json";
 constexpr const char* kStagedBinPath = "/.dualboot-ota/crossplay-sticky-dev.bin";
 constexpr const char* kPartPath = "/.dualboot-ota/crossplay-sticky-dev.bin.part";
+constexpr const char* kMuseStagedBinPath = "/.dualboot-ota/muse-sticky-dualboot.bin";
+constexpr const char* kRollbackDir = "/.dualboot-ota/rollback";
+constexpr const char* kRollbackJsonPath = "/.dualboot-ota/rollback/rollback.json";
+
+// Identity of the two firmwares on this device (descriptor project_name,
+// release repo, staged asset, home slot). Exact-match or refuse.
+constexpr const char* kOwnProject = "Crossplay";
+constexpr const char* kOwnRepo = "TayoBus/crossplay";
+constexpr const char* kOwnAsset = "crossplay-sticky-dev.bin";
+constexpr const char* kNeighbourProject = "muse-gadget";
+constexpr const char* kNeighbourRepo = "rezhajulio/muse-gadget-sdk";
+constexpr const char* kNeighbourAsset = "muse-sticky-dualboot.bin";
 
 struct Manifest {
   int schema = 0;
   std::string project;
   std::string repo;
   std::string branch;
-  std::string commit;      // full 40-hex
-  std::string shortCommit; // first 7 of commit
-  std::string builtAt;     // ISO-8601 UTC
+  std::string commit;       // full 40-hex
+  std::string shortCommit;  // first 7 of commit
+  std::string builtAt;      // ISO-8601 UTC
   std::string asset;
   uint64_t size = 0;
   std::string sha256;  // 64 lowercase hex
   std::string slot;
   std::string minTable;
+  std::string signature;  // base64 Ed25519, empty when absent/null
   // SD-manifest-only fields (empty/zero for a fresh release manifest).
-  std::string state;
+  std::string state;  // downloading|staged|writing|written|confirmed|failed
   std::string stagedBy;
   std::string stagedAt;
   int attempts = 0;
   std::string previousCommit;
+  std::string failReason;
 };
 
 enum class Error {
   Ok,
   Http,             // manifest or .bin fetch failed
-  InvalidManifest,  // parse or field validation failed; nothing staged
+  InvalidManifest,  // parse/field/signature validation failed; nothing staged
   PendingExists,    // a staged update is already waiting; finish/cancel it
   NoSpace,          // SD free space known to be too small
-  StorageError,          // SD write/rename failed inside the staging folder
-  SizeMismatch,     // downloaded bytes != manifest size
+  StorageError,     // SD write/rename failed inside the staging folder
+  SizeMismatch,     // downloaded/staged bytes != manifest size
   HashMismatch,     // SHA-256 != manifest, or descriptor project mismatch
   Cancelled,        // user cancelled; .part removed, nothing staged
+  LowBattery,       // below 30% and not on USB; write not started
+  ForeignSlot,      // target slot is not the expected neighbour (guard)
+  FlashFailed,      // erase/write/readback failed; manifest state=failed
+  NotApplicable,    // no staged neighbour update / nothing to confirm
+};
+
+enum class SignatureStatus {
+  Absent,  // no signature: allowed, logged (unsigned releases, rollback)
+  Valid,
+  Invalid,  // present but does not verify: refuse staging/apply outright
 };
 
 // Full commit and build date of the running firmware, embedded at build
@@ -76,19 +113,40 @@ const char* runningCommit();
 const char* runningBuildDate();
 std::string runningShortCommit();
 
+// Canonical string the Ed25519 signature covers, shared with the Muse
+// side and both CI signing scripts:
+//   schema|project|repo|branch|commit|short|built_at|asset|size|sha256|slot|min_table
+std::string canonicalManifestString(const Manifest& manifest);
+
+// Verify manifest.signature against the compiled-in OTA public key.
+SignatureStatus verifyManifestSignature(const Manifest& manifest);
+
 // Parse and strictly validate a release manifest. Every identity field
-// must match this fork's dev-latest CrossPlay build exactly; anything
-// else is refused rather than interpreted.
+// must match this fork's dev-latest CrossPlay build exactly, and a present
+// signature must verify; anything else is refused rather than interpreted.
 bool parseReleaseManifest(const std::string& json, Manifest& out);
 
 // Fetch kManifestUrl (small; buffered with a hard cap) and validate it.
 Error fetchReleaseManifest(Manifest& out);
 
-// True when /.dualboot-ota/manifest.json describes an update that is
-// staged/writing/written (or exists but cannot be parsed -- unknown state
-// is treated as pending, never overwritten). On true, `out` carries what
-// could be read of it for display.
+// Read the SD manifest whatever its state. False when absent; on an
+// unreadable manifest returns true with state="unknown" (unknown state is
+// treated as pending, never silently overwritten).
+bool readSdManifest(Manifest& out);
+
+// True when the SD manifest describes an update that is
+// staged/writing/written (or unknown). See readSdManifest.
 bool pendingUpdate(Manifest& out);
+
+// True when the pending update is a staged Muse update CrossPlay should
+// offer to apply (state staged, or writing with attempts < 2 after a
+// power loss mid-write), with exact neighbour identity.
+bool stagedNeighbourUpdate(Manifest& out);
+
+// True when the SD manifest is stale (staged > 7 days ago by staged_at,
+// clock permitting) or left in a terminal state (failed/confirmed) --
+// offered for deletion in the UI, never acted on automatically.
+bool manifestIsStale(const Manifest& manifest);
 
 // Download the .bin to kPartPath streaming with a running SHA-256, verify
 // size + hash + image descriptor, re-verify the bytes as stored on the
@@ -101,15 +159,73 @@ bool pendingUpdate(Manifest& out);
 Error downloadAndStage(const Manifest& manifest, const std::function<void(size_t, size_t)>& progress,
                        const bool* cancelFlag);
 
-// Explicit user cancellation of a staged update: removes only the SD
-// manifest and the staged binary it names (whitelisted names inside the
-// staging folder). rollback/ is never touched. False when the manifest
-// names something unexpected -- then nothing is deleted at all.
+// Phase 2 writer: apply the staged Muse update to app1 (0x800000).
+// Re-verifies everything before erasing: exact neighbour identity,
+// signature (present+invalid refuses), staged file size + SHA-256,
+// descriptor three-way match (manifest == staged image == current app1),
+// chip_id ESP32-S3, fits app1, min_table v3 against the live partition
+// table, battery >= 30% or USB powered. Marks the manifest writing
+// (attempts+1) before erase so a power loss is retryable, writes via
+// FirmwareFlasher's staged entry, readback-hashes the slot against the
+// manifest, retries the write once on readback mismatch, then marks
+// written. Does not switch otadata; the caller offers the switch after
+// success. On failure the manifest is marked failed with a reason and
+// CrossPlay stays fully usable.
+Error applyStagedNeighbourUpdate(const std::function<void(size_t, size_t)>& progress);
+
+// Phase 3 health confirmation, called once at boot (and harmless to call
+// again): when the SD manifest says state=written for Crossplay and the
+// running commit matches, record last_applied_commit in settings, archive
+// the staged binary into rollback/ (pruning to the last 2 per firmware),
+// and remove the manifest. A commit mismatch or bad signature leaves the
+// manifest untouched and only logs -- something wrote a different image
+// than staged, and the staged file is the recovery path.
+void confirmOwnUpdateIfWritten();
+
+// Last confirmed-applied CrossPlay commit from settings ("" when none).
+// A release manifest naming this commit is not re-offered.
+std::string lastAppliedCommit();
+
+// One archived build in rollback/rollback.json.
+struct RollbackEntry {
+  std::string project;  // Crossplay | muse-gadget
+  std::string commit;
+  std::string shortCommit;
+  std::string builtAt;
+  std::string asset;  // file name inside rollback/, e.g. crossplay-<short>.bin
+  uint64_t size = 0;
+  std::string sha256;
+  std::string archivedAt;
+};
+
+// Archived builds as recorded in rollback.json. Empty when none.
+std::vector<RollbackEntry> rollbackEntries();
+
+// True when applying `manifest` would probably be a downgrade: its
+// built_at predates the newest archived (confirmed) build of the same
+// project. The UI defaults the confirmation to Cancel then.
+bool looksLikeDowngrade(const Manifest& manifest);
+
+// Stage an archived build through the same flow as a downloaded one:
+// verify the archived file's size + SHA-256 + descriptor, copy it to the
+// staged name, synthesize the SD manifest (state=staged, no signature --
+// it was verified when first applied, and the writer re-verifies hash and
+// descriptor before writing). Refuses when an update is already pending.
+// A Crossplay rollback then needs a restart into Muse to apply; a Muse
+// rollback is applied here via applyStagedNeighbourUpdate(). Either way
+// the caller confirms with the user first, defaulting to Cancel.
+Error stageRollback(const RollbackEntry& entry);
+
+// Explicit user cancellation/cleanup: removes only the SD manifest and
+// the staged binary it names (whitelisted names inside the staging
+// folder). rollback/ is never touched. False when the manifest names
+// something unexpected -- then nothing is deleted at all.
 bool cancelPendingUpdate(const Manifest& pending);
 
 // Switch otadata to the neighbour slot (Muse) so it can apply the staged
-// update, with its own confirmation there. Does not restart; the caller
-// restarts on true. False in the simulator and when no neighbour exists.
+// update, or to boot the newly written Muse after phase 2, with its own
+// confirmation there. Does not restart; the caller restarts on true.
+// False in the simulator and when no neighbour exists.
 bool switchToNeighbour();
 
 }  // namespace dualboot_update

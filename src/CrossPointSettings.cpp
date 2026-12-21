@@ -106,6 +106,9 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
   if (dictionaryName[0] != '\0') {
     doc["dictionaryName"] = dictionaryName;
   }
+  if (dualbootLastAppliedCommit[0] != '\0') {
+    doc["dualbootLastAppliedCommit"] = dualbootLastAppliedCommit;
+  }
   // The displayed option list varies by board, so this setting uses a dynamic
   // display-index mapping and is skipped by the generic persistence loop.
   doc["longPressMenuFunction"] = longPressMenuFunction;
@@ -284,6 +287,11 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc) {
       needsResave = true;
     }
   }
+
+  // Dual-boot OTA last-applied commit — load manually, like sdFontFamilyName.
+  const char* dlac = doc["dualbootLastAppliedCommit"] | "";
+  strncpy(dualbootLastAppliedCommit, dlac, sizeof(dualbootLastAppliedCommit) - 1);
+  dualbootLastAppliedCommit[sizeof(dualbootLastAppliedCommit) - 1] = '\0';
 
   // SD card font family name — not in SettingsList, load manually
   const char* sfn = doc["sdFontFamilyName"] | "";

@@ -24,10 +24,10 @@ struct __attribute__((packed)) SelectEntry {
 };
 static_assert(sizeof(SelectEntry) == 32, "SelectEntry must be 32 bytes");
 
-constexpr uint32_t kOtaImgNew = 0;           // ESP_OTA_IMG_NEW
+constexpr uint32_t kOtaImgNew = 0;                  // ESP_OTA_IMG_NEW
 constexpr uint32_t kOtaImgUndefined = 0xFFFFFFFFu;  // ESP_OTA_IMG_UNDEFINED
-constexpr uint32_t kOtaImgInvalid = 3;  // ESP_OTA_IMG_INVALID
-constexpr uint32_t kOtaImgAborted = 4;  // ESP_OTA_IMG_ABORTED
+constexpr uint32_t kOtaImgInvalid = 3;              // ESP_OTA_IMG_INVALID
+constexpr uint32_t kOtaImgAborted = 4;              // ESP_OTA_IMG_ABORTED
 constexpr size_t kOtaSeqCrcLen = 4;
 
 // CRC32-LE over the 4-byte ota_seq, init UINT32_MAX. Matches IDF and web flasher.
@@ -52,5 +52,21 @@ bool switchTo(const esp_partition_t* dest, uint32_t otaState = kOtaImgNew);
 // single-boot update behaviour unchanged. On true, the foreign project name
 // is copied into `nameOut` when provided.
 bool slotHoldsForeignFirmware(const esp_partition_t* dest, char* nameOut = nullptr, size_t nameCap = 0);
+
+// Descriptor project_name of the image in `part` ("" when empty/invalid).
+// Used by the dual-boot staged-update checks for the three-way match:
+// manifest project == staged image descriptor == target slot descriptor.
+bool slotProjectName(const esp_partition_t* part, char* nameOut, size_t nameCap);
+
+// The one exception to the foreign-slot guard, for dual-boot OTA phase 2:
+// writing the neighbour slot is allowed only to replace the neighbour with
+// a newer build of itself. True iff `dest` is not the running slot, holds
+// a valid image whose descriptor project_name is exactly `expectedProject`,
+// and that name differs from the running firmware's. This alone never
+// authorises a write -- the caller must also have a staged SD manifest
+// whose size/SHA-256/descriptor/signature checks passed and the user's
+// confirmation on this device (see DualBootUpdate.cpp). Every other path
+// keeps refusing via slotHoldsForeignFirmware().
+bool stagedUpdateAllowed(const esp_partition_t* dest, const char* expectedProject);
 
 }  // namespace ota_boot

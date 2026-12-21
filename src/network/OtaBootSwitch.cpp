@@ -1,8 +1,8 @@
 #include "OtaBootSwitch.h"
 
 #include <Logging.h>
-#include <esp_rom_crc.h>
 #include <esp_ota_ops.h>
+#include <esp_rom_crc.h>
 #include <spi_flash_mmap.h>
 #include <string.h>
 
@@ -84,7 +84,6 @@ bool switchTo(const esp_partition_t* dest, uint32_t otaState) {
   return true;
 }
 
-
 namespace {
 // esp_app_desc_t sits at image offset 0x20: magic 0xABCD5432, version[32]
 // at +16, project_name[32] at +48. Same probe the Switch firmware menu uses.
@@ -105,12 +104,28 @@ bool readProjectName(const esp_partition_t* part, char* out, size_t cap) {
 }
 }  // namespace
 
+bool slotProjectName(const esp_partition_t* part, char* nameOut, size_t nameCap) {
+  return readProjectName(part, nameOut, nameCap);
+}
+
+bool stagedUpdateAllowed(const esp_partition_t* dest, const char* expectedProject) {
+  if (!dest || !expectedProject || expectedProject[0] == '\0') return false;
+  if (dest == esp_ota_get_running_partition()) return false;
+  char destName[33] = {};
+  if (!readProjectName(dest, destName, sizeof(destName))) return false;
+  if (strcmp(destName, expectedProject) != 0) return false;
+  char ownName[33] = {};
+  if (readProjectName(esp_ota_get_running_partition(), ownName, sizeof(ownName)) && strcmp(destName, ownName) == 0) {
+    return false;  // same project as running: not a neighbour update
+  }
+  return true;
+}
+
 bool slotHoldsForeignFirmware(const esp_partition_t* dest, char* nameOut, size_t nameCap) {
   char destName[33] = {};
   if (!readProjectName(dest, destName, sizeof(destName))) return false;
   char ownName[33] = {};
-  if (readProjectName(esp_ota_get_running_partition(), ownName, sizeof(ownName)) &&
-      strcmp(destName, ownName) == 0) {
+  if (readProjectName(esp_ota_get_running_partition(), ownName, sizeof(ownName)) && strcmp(destName, ownName) == 0) {
     return false;
   }
   if (nameOut && nameCap) {

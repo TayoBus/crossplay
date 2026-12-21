@@ -275,6 +275,10 @@ Result validateImageFile(const char* sdPath, size_t partitionSize) {
   return Result::OK;
 }
 
+namespace {
+Result writeImageToPartition(const esp_partition_t* dest, const char* sdPath, ProgressCb onProgress, void* ctx);
+}  // namespace
+
 Result flashFromSdPath(const char* sdPath, ProgressCb onProgress, void* ctx, bool alreadyValidated) {
   // Resolve destination first so we can size-check during validation. The full image-integrity
   // pass below verifies header, segment table, XOR checksum and SHA256 trailer end-to-end before
@@ -303,6 +307,42 @@ Result flashFromSdPath(const char* sdPath, ProgressCb onProgress, void* ctx, boo
     }
   }
 
+  const Result writeRes = writeImageToPartition(dest, sdPath, onProgress, ctx);
+  if (writeRes != Result::OK) return writeRes;
+
+  if (!ota_boot::switchTo(dest)) {
+    LOG_ERR("FLASH", "otadata switch failed");
+    return Result::OTADATA_FAIL;
+  }
+  return Result::OK;
+}
+
+Result flashStagedFromSdPath(const esp_partition_t* dest, const char* sdPath, const char* expectedProject,
+                             ProgressCb onProgress, void* ctx) {
+  if (!dest) return Result::NO_PARTITION;
+  // The guard exception, re-checked here so no caller can reach the erase
+  // loop for a foreign slot without it: dest must already hold exactly the
+  // neighbour project being updated, and must not be the running slot.
+  if (!ota_boot::stagedUpdateAllowed(dest, expectedProject)) {
+    LOG_ERR("FLASH", "staged flash refused: slot %s does not hold '%s' as a neighbour", dest->label,
+            expectedProject ? expectedProject : "");
+    return Result::FOREIGN_SLOT;
+  }
+  const Result validateRes = validateImageFile(sdPath, dest->size);
+  if (validateRes != Result::OK) {
+    LOG_ERR("FLASH", "staged image validation failed: %s", resultName(validateRes));
+    return validateRes;
+  }
+  // No otadata switch: boot stays on the writer until the caller has
+  // readback-verified and the user chooses to switch (see header).
+  return writeImageToPartition(dest, sdPath, onProgress, ctx);
+}
+
+namespace {
+
+// Shared erase/write machinery for both entries above. Callers own every
+// guard decision; this only streams the file into `dest`.
+Result writeImageToPartition(const esp_partition_t* dest, const char* sdPath, ProgressCb onProgress, void* ctx) {
   HalFile file;
   if (!Storage.openFileForRead("FLASH", sdPath, file) || !file) {
     LOG_ERR("FLASH", "open failed: %s", sdPath);
@@ -355,12 +395,9 @@ Result flashFromSdPath(const char* sdPath, ProgressCb onProgress, void* ctx, boo
     delay(1);
   }
   file.close();
-
-  if (!ota_boot::switchTo(dest)) {
-    LOG_ERR("FLASH", "otadata switch failed");
-    return Result::OTADATA_FAIL;
-  }
   return Result::OK;
 }
+
+}  // namespace
 
 }  // namespace firmware_flash

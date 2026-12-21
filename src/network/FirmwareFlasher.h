@@ -1,5 +1,7 @@
 #pragma once
 
+#include <esp_partition.h>
+
 #include <cstddef>
 #include <cstdint>
 
@@ -62,6 +64,21 @@ Result flashFromSdPath(const char* sdPath, ProgressCb onProgress, void* ctx, boo
 // lookup). Streams the file in CHUNK-sized reads; the file is rewound on
 // success so the caller can immediately reread it for flashing.
 Result validateImageFile(const char* sdPath, size_t partitionSize);
+
+// Dual-boot OTA phase 2: write a staged neighbour update into `dest`.
+// This is the ONLY entry that may write a slot holding a foreign firmware,
+// and only under ota_boot::stagedUpdateAllowed(dest, expectedProject):
+// dest is not running, already holds `expectedProject`, and that project
+// is not ours. The caller (DualBootUpdate) must already have verified the
+// staged SD manifest -- size, SHA-256, descriptor three-way match,
+// min_table, signature, battery -- and collected the user's confirmation
+// on this device; this function re-checks the slot guard and the full
+// image integrity, then erases/writes. It deliberately does NOT switch
+// otadata: the boot target stays on the running firmware until the caller
+// has readback-verified the written slot and the user chooses to switch,
+// so a power loss mid-write still boots the intact writer.
+Result flashStagedFromSdPath(const esp_partition_t* dest, const char* sdPath, const char* expectedProject,
+                             ProgressCb onProgress, void* ctx);
 
 const char* resultName(Result r);
 

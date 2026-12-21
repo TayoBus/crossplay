@@ -405,6 +405,11 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   char sdFontFamilyName[32] = "";
   // Dictionary folder name under /dictionaries (empty = no dictionary)
   char dictionaryName[32] = "";
+  // Dual-boot OTA: full commit of the last CrossPlay build confirmed
+  // healthy after a neighbour-applied update (empty = none). Loop
+  // prevention: a dev-latest manifest naming this commit is not re-offered.
+  // Persisted manually in toJson/fromJson, hidden from the Settings screen.
+  char dualbootLastAppliedCommit[41] = "";
   // Save successful dictionary lookups to vocabulary history (default off).
   uint8_t vocabularyHistoryEnabled = 0;
   // Master switch for all SD-card plugin discovery/execution. New installs keep

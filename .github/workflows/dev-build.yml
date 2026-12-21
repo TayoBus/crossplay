@@ -64,6 +64,11 @@ jobs:
 
       - name: Prepare firmware artifact
         id: artifact
+        env:
+          # Dual-boot OTA phase 4: Ed25519 manifest signing seed (base64).
+          # Absent secret -> unsigned manifest (devices allow + log);
+          # make_dev_manifest.py fails the build on a malformed secret.
+          OTA_SIGNING_KEY: ${{ secrets.OTA_SIGNING_KEY }}
         run: |
           set -euo pipefail
           short_sha="${GITHUB_SHA::7}"

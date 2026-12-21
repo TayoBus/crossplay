@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dual-boot OTA phase 0+1 invariants that compiling cannot prove.
+"""Dual-boot OTA phases 0-4 invariants that compiling cannot prove.
 
 The manifest the CI publishes and the manifest the device accepts must be
 the same schema; the device must fetch this fork's dev-latest (never
@@ -90,32 +90,46 @@ for forbidden in ("ma-r-s", "crosspoint-reader", "api.github.com", "releases/lat
           f"dual-boot update must not reference {forbidden}")
 
 # --- 3. Manifest validation is exact-identity -------------------------------
-for needle in ('m.project != "Crossplay"', 'm.repo != "TayoBus/crossplay"',
-               'm.asset != "crossplay-sticky-dev.bin"', 'm.slot != "app0"',
-               'm.minTable != "v3"', "isLowerHex(m.commit, 40)", "isLowerHex(m.sha256, 64)"):
-    check(needle in CORE, f"manifest validation missing {needle}")
+for needle in ('m.project == kOwnProject', 'm.repo == kOwnRepo',
+               'm.asset == kOwnAsset', 'm.slot == "app0"',
+               'm.minTable == "v3"', "isLowerHex(m.commit, 40)", "isLowerHex(m.sha256, 64)",
+               'kOwnProject = "Crossplay"', 'kOwnRepo = "TayoBus/crossplay"',
+               'kOwnAsset = "crossplay-sticky-dev.bin"'):
+    check(needle in CORE or needle in CORE_H, f"manifest validation missing {needle}")
+
 
 # --- 4. Staging is confined to /.dualboot-ota/ (no data loss) ---------------
 # Every Storage.remove/writeFile/replaceFile/ensureDirectoryExists target in
 # the core must be one of the staging constants (or the whitelisted cancel
 # path built from kStagingDir). A new call site with any other target fails.
 allowed = {"kPartPath", "kTmpManifestPath", "kSdManifestPath", "kStagedBinPath",
-           "kStagingDir", "binPath.c_str()"}
+           "kStagingDir", "binPath", "kTmpRollbackJsonPath", "kRollbackJsonPath",
+           "kRollbackDir", "kLastUpdateLogPath", "archivePath.c_str()",
+           "tmp.c_str()", "dst.c_str()", "src", "stagedPath", "tmp", "path",
+           "archivePath", "kMuseStagedBinPath",
+           "(std::string(kRollbackDir) + \"/\" + e.asset).c_str()"}
 for fn in ("remove", "writeFile", "ensureDirectoryExists", "rmdir", "removeDir"):
     for target in re.findall(rf"Storage\.{fn}\((\w+(?:\.c_str\(\))?)", CORE):
         check(target.strip() in allowed, f"Storage.{fn} target outside staging whitelist: {target}")
-for fn in ("replaceFile", "openFileForWrite"):
+for fn in ("replaceFile", "openFileForWrite", "openFileForRead"):
     # replaceFile(tmp, dest) / openFileForWrite(module, path, file): every
     # path argument must be whitelisted (module names are quoted literals).
-    for args in re.findall(rf"Storage\.{fn}\(([^)]+)\)", CORE):
+    for args in re.findall(rf"Storage\.{fn}\(([^()]*(?:\([^()]*\))?[^()]*)\)", CORE):
         for target in (a.strip() for a in args.split(",")):
-            if target.startswith('"') or target == "file":
+            if target.startswith('"') or target in ("file", "in", "out", "check"):
                 continue
             check(target in allowed, f"Storage.{fn} target outside staging whitelist: {target}")
-check("rollback" not in CORE.replace("rollback/ archives", "").replace("rollback/ is never touched", "")
-      .replace("rollback purposes", ""),
-      "core must never operate on rollback/")
-for forbidden in ("esp_partition_erase", "nvs_erase", "muse_nvs", ".format(", "removeDir"):
+# Phase 3: rollback/ is operated on, but only through whitelisted names
+# recorded in rollback.json (validRollbackEntry) inside kRollbackDir.
+check("validRollbackEntry" in CORE and "rollbackAssetName" in CORE,
+      "rollback paths must go through the name whitelist")
+for needle in ("kRollbackDir", "rollback.json", "archiveConfirmedBuild",
+               "confirmOwnUpdateIfWritten", "lastAppliedCommit", "stageRollback",
+               "manifestIsStale", "looksLikeDowngrade"):
+    check(needle in CORE, f"phase 3 missing {needle}")
+check("dualbootLastAppliedCommit" in read("src/CrossPointSettings.cpp"),
+      "last_applied_commit not persisted in settings")
+for forbidden in ("nvs_erase", "muse_nvs", ".format(", "removeDir"):
     check(forbidden not in CORE and forbidden not in ACT,
           f"dual-boot staging must not reference {forbidden}")
 # Verify-before-stage ordering: hash checks precede the rename into place,
@@ -124,10 +138,10 @@ check(CORE.index("sha256 mismatch on download") < CORE.index("replaceFile(kPartP
       "streaming hash must be verified before rename")
 check(CORE.index("hashStoredFile(kPartPath") < CORE.index("replaceFile(kPartPath, kStagedBinPath)"),
       "stored-bytes hash must be verified before rename")
-check(CORE.index("replaceFile(kPartPath, kStagedBinPath)") < CORE.index("writeSdManifest(manifest)"),
+check(CORE.index("replaceFile(kPartPath, kStagedBinPath)") < CORE.index("writeSdManifest(staged)"),
       "SD manifest (state=staged) must be written after the rename")
-for needle in ('doc["state"] = "staged"', 'doc["staged_by"] = "Crossplay"',
-               'doc["attempts"] = 0', 'doc["previous_commit"] = runningCommit()'):
+for needle in ('staged.state = "staged"', 'staged.stagedBy = kOwnProject',
+               'staged.attempts = 0', 'staged.previousCommit = runningCommit()'):
     check(needle in CORE, f"SD manifest missing {needle}")
 # One pending update at a time, checked before any write.
 check(CORE.index("pendingUpdate(pending)") < CORE.index("ensureDirectoryExists"),
@@ -162,6 +176,126 @@ check(len(keys) >= 20, f"expected the dual-boot string set, found {keys}")
 for key in keys:
     check(re.search(rf"^{key}:", en, re.M) is not None, f"{key} missing from english.yaml")
     check(re.search(rf"^{key}:", idn, re.M) is not None, f"{key} missing from indonesia.yaml")
+
+
+# --- 8. Phase 2 writer: guard exception is staged-manifest-only -------------
+FLASHER = read("src/network/FirmwareFlasher.cpp")
+BOOTSW = read("src/network/OtaBootSwitch.cpp")
+check("stagedUpdateAllowed" in BOOTSW, "guard exception helper missing")
+check("flashStagedFromSdPath" in FLASHER and "stagedUpdateAllowed(dest, expectedProject)" in FLASHER,
+      "staged flasher entry must re-check the guard exception")
+# Stock entry still refuses foreign slots before any write.
+stock = FLASHER[FLASHER.index("Result flashFromSdPath"):FLASHER.index("Result flashStagedFromSdPath")]
+check("slotHoldsForeignFirmware" in stock and "FOREIGN_SLOT" in stock,
+      "stock flash path lost its foreign-slot refusal")
+# Staged entry must not switch otadata (boot stays on the writer until
+# readback verification + user choice).
+staged_fn = FLASHER[FLASHER.index("Result flashStagedFromSdPath"):FLASHER.index("namespace {", FLASHER.index("Result flashStagedFromSdPath"))]
+check("switchTo" not in staged_fn, "staged write must not switch otadata")
+for needle in ("applyStagedNeighbourUpdate", "kApp1Address = 0x800000",
+               "kChipIdEsp32S3", "descriptor three-way", "readbackMatches",
+               "kMinBatteryPercent = 30", "isUsbConnected",
+               'm.state = "writing"', 'm.state = "written"',
+               "identityIsNeighbour", "rezhajulio/muse-gadget-sdk",
+               "muse-sticky-dualboot.bin"):
+    check(needle in CORE or needle in CORE_H, f"phase 2 writer missing {needle}")
+# Writing state is marked before the flash call (power-loss retry).
+check(CORE.index('m.state = "writing"') < CORE.index("flashStagedFromSdPath("),
+      "manifest must be marked writing before erase/write")
+# Boot prompt + health confirmation wired in main.
+MAIN = read("src/main.cpp")
+check("confirmOwnUpdateIfWritten" in MAIN and "bootPromptStagedNeighbour" in MAIN,
+      "boot health-confirm/prompt not wired in main.cpp")
+
+# --- 9. Phase 4 signing: canonical string, pubkey, CI secret ----------------
+check("OTA_SIGNING_KEY" in WF, "dev-build.yml does not pass the signing secret")
+check("0x9b, 0x70, 0xc7, 0xca" in CORE, "embedded OTA public key missing/changed")
+check("verifyManifestSignature" in CORE and "SignatureStatus::Invalid" in CORE,
+      "signature verification missing")
+check("canonicalManifestString" in CORE, "canonical string builder missing")
+MANIFEST_PY = read("scripts_local/make_dev_manifest.py")
+check("canonical_string" in MANIFEST_PY and "OTA_SIGNING_KEY" in MANIFEST_PY,
+      "signing script missing canonical string / secret handling")
+
+# Sign with a throwaway seed via the CI script, verify with the device
+# C++ verifier compiled on the host; tampering must fail. Also RFC 8032.
+import base64 as _b64
+import importlib.util as _ilu
+_spec = _ilu.spec_from_file_location("make_dev_manifest", "scripts_local/make_dev_manifest.py")
+_mm = _ilu.module_from_spec(_spec)
+_spec.loader.exec_module(_mm)
+_seed = bytes(range(32))
+_pub, _sig = _mm.ed25519_sign(_seed, b"dualboot-ota-test")
+_rfc_pub, _rfc_sig = _mm.ed25519_sign(
+    bytes.fromhex("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60"), b"")
+check(_rfc_pub.hex() == "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+      "signing script RFC 8032 public key mismatch")
+check(_rfc_sig.hex().startswith("e5564300c360ac72"), "signing script RFC 8032 signature mismatch")
+
+# Canonical string shape is the shared protocol, byte for byte.
+_m = {"schema": 1, "project": "Crossplay", "repo": "TayoBus/crossplay",
+      "branch": "dev", "commit": "a" * 40, "short": "aaaaaaa",
+      "built_at": "2026-12-21T03:36:00Z", "asset": "crossplay-sticky-dev.bin",
+      "size": 7476864, "sha256": "b" * 64, "slot": "app0", "min_table": "v3"}
+check(_mm.canonical_string(_m) ==
+      "1|Crossplay|TayoBus/crossplay|dev|" + "a" * 40 +
+      "|aaaaaaa|2026-12-21T03:36:00Z|crossplay-sticky-dev.bin|7476864|" +
+      "b" * 64 + "|app0|v3", "canonical string drifted from the shared protocol")
+os.environ["OTA_SIGNING_KEY"] = _b64.b64encode(_seed).decode()
+_signed = dict(_m, signature=None)
+_signed["signature"] = _mm.sign_manifest(_signed)
+check(_signed["signature"] is not None and len(_b64.b64decode(_signed["signature"])) == 64,
+      "sign_manifest did not produce a 64-byte signature")
+del os.environ["OTA_SIGNING_KEY"]
+check(_mm.sign_manifest(_m) is None, "unsigned manifest must stay null without the secret")
+os.environ["OTA_SIGNING_KEY"] = "not-base64!!"
+try:
+    _mm.sign_manifest(_m)
+    check(False, "malformed OTA_SIGNING_KEY must fail, not publish unsigned")
+except ValueError:
+    check(True, "")
+del os.environ["OTA_SIGNING_KEY"]
+
+# Device verifier (C++) accepts the script's signature, rejects tampering.
+with tempfile.TemporaryDirectory() as tmp:
+    harness = os.path.join(tmp, "harness.cpp")
+    with open(harness, "w") as f:
+        f.write("""
+#include "src/network/Ed25519Verify.h"
+#include <cstdio>
+#include <cstring>
+static int unhex(const char* s, uint8_t* out) {
+  int n = 0;
+  while (s[2 * n]) { unsigned v; std::sscanf(s + 2 * n, "%2x", &v); out[n++] = v; }
+  return n;
+}
+int main(int argc, char** argv) {
+  uint8_t pk[32], sig[64], msg[4096];
+  unhex(argv[1], pk);
+  unhex(argv[2], sig);
+  const int n = unhex(argv[3], msg);
+  std::printf("%d\\n", ed25519::verify(pk, sig, msg, n) ? 1 : 0);
+  return 0;
+}
+""")
+    exe = os.path.join(tmp, "harness")
+    r = subprocess.run(["g++", "-O2", "-std=c++20", "-I.", harness,
+                        "src/network/Ed25519Verify.cpp", "-o", exe],
+                       capture_output=True, text=True)
+    check(r.returncode == 0, f"Ed25519Verify host compile failed: {r.stderr[:400]}")
+    if r.returncode == 0:
+        canon = _mm.canonical_string(_m).encode()
+        sig_bytes = _b64.b64decode(_signed["signature"])
+        pub_bytes, _ = _mm.ed25519_sign(_seed, canon)
+        def verify(pub, sig, msg):
+            rr = subprocess.run([exe, pub.hex(), sig.hex(), msg.hex()],
+                                capture_output=True, text=True)
+            return rr.stdout.strip() == "1"
+        check(verify(pub_bytes, sig_bytes, canon), "device verifier rejected CI signature")
+        bad = bytearray(sig_bytes); bad[10] ^= 1
+        check(not verify(pub_bytes, bytes(bad), canon), "device verifier accepted tampered signature")
+        check(not verify(pub_bytes, sig_bytes, canon + b"x"), "device verifier accepted wrong message")
+        check(verify(_rfc_pub, _rfc_sig, b""), "device verifier rejected RFC 8032 vector")
 
 print(f"{CHECKS} checks, {FAILED} failed")
 sys.exit(1 if FAILED else 0)

@@ -362,6 +362,11 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // the fallback for books whose CSS/images break layout),
   // 2 = Text Only (images suppressed, embedded style off).
   uint8_t epubRenderMode = 0;
+  // Reading stats on/off (CrossInk port). Default ON: stats already
+  // recorded unconditionally here, so off is the new opt-out. While
+  // off, sessions/finished records are not written (existing data and
+  // the stats screens are untouched).
+  uint8_t readingStatsEnabled = 1;
   // Short power button click behaviour
   uint8_t shortPwrBtn = IGNORE;
   // Power double click (see hasPowerDoubleClick()); Ignore disables the

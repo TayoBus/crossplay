@@ -40,6 +40,8 @@ enum class SettingAction {
   ControlsSide,
   ControlsTouch,
   About,
+  BackupStats,
+  RestoreStats,
 };
 
 struct SettingInfo {

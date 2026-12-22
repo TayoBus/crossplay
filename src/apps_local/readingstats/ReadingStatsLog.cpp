@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <ctime>
 
+#include "../../CrossPointSettings.h"
 #include "../../activities/reader/ReaderSession.h"
 #include "ReadingStatsCore.h"
 
@@ -100,6 +101,7 @@ void recordFinished(const uint32_t book, const std::string& bookPath, const std:
 
 void recordSession(const std::string& bookPath, const std::string& title, const ReaderSession& session,
                    const int endPercent) {
+  if (!SETTINGS.readingStatsEnabled) return;  // stats on/off (CrossInk port)
   // The rule is readingstats::outcomeOf(), where the host suite can reach it.
   const Outcome outcome = outcomeOf(session.isEmitWorthy(), session.startTime(), session.endProgressBp(), endPercent);
   const bool reachedEnd = outcome.finished;
@@ -269,5 +271,59 @@ HomeStats loadHomeStats(const std::string& bookPath) {
   }
   return stats;
 }
+
+
+namespace {
+// One stats file and its backup twin under /crosspoint-backup/.
+struct StatsFilePair {
+  const char* live;
+  const char* backup;
+};
+constexpr StatsFilePair kStatsFiles[] = {
+    {kSessionsPath, "/crosspoint-backup/reading-sessions.dat"},
+    {kFinishedPath, "/crosspoint-backup/reading-finished.dat"},
+    {kSpeedPath, "/crosspoint-backup/reading-speed.dat"},
+};
+
+bool copyStatsFile(const char* from, const char* to) {
+  HalFile in;
+  if (!Storage.openFileForRead(kTag, from, in)) return false;
+  HalFile out;
+  if (!Storage.openFileForWrite(kTag, to, out)) return false;
+  uint8_t buffer[512];
+  bool ok = true;
+  while (true) {
+    const int read = in.read(buffer, sizeof(buffer));
+    if (read < 0) {
+      ok = false;
+      break;
+    }
+    if (read == 0) break;
+    if (out.write(buffer, static_cast<size_t>(read)) != static_cast<size_t>(read)) {
+      ok = false;
+      break;
+    }
+  }
+  ok = out.close() && ok;
+  if (!ok) Storage.remove(to);
+  return ok;
+}
+
+bool copyStats(bool toBackup) {
+  if (toBackup && !Storage.ensureDirectoryExists("/crosspoint-backup")) return false;
+  int copied = 0;
+  for (const auto& pair : kStatsFiles) {
+    const char* from = toBackup ? pair.live : pair.backup;
+    const char* to = toBackup ? pair.backup : pair.live;
+    if (!Storage.exists(from)) continue;
+    if (!copyStatsFile(from, to)) return false;
+    copied++;
+  }
+  return copied > 0;
+}
+}  // namespace
+
+bool backupStats() { return copyStats(true); }
+bool restoreStats() { return copyStats(false); }
 
 }  // namespace readingstats

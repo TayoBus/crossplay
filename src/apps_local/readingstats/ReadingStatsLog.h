@@ -30,6 +30,12 @@ constexpr const char* kSpeedPath = "/.crosspoint/reading-speed.dat";
 // 100 on the book's last page and on its end-of-book screen.
 void recordSession(const std::string& bookPath, const std::string& title, const ReaderSession& session, int endPercent);
 
+// Stats backup/restore (CrossInk port): copy the three stats files to
+// /crosspoint-backup/ (and back). Missing source files are skipped, not
+// an error; false only when nothing was copied or a copy failed.
+bool backupStats();
+bool restoreStats();
+
 // Today's local day, or false while the clock is not trusted -- the same clock
 // the reader stamps sessions with, so the screen and the records agree on what
 // "today" means.

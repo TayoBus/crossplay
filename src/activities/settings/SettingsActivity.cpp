@@ -44,6 +44,7 @@
 #include "components/UIThemeTokens.h"
 #include "components/UiAppHelpers.h"
 #include "fontIds.h"
+#include "apps_local/readingstats/ReadingStatsLog.h"
 #include "network/OtaBootSwitch.h"
 #include "util/PluginEvents.h"
 
@@ -241,6 +242,8 @@ void SettingsActivity::rebuildSettings() {
   }
   addAction(SettingsSection::Reader, StrId::STR_CUSTOMISE_STATUS_BAR, SettingAction::CustomiseStatusBar);
   addAction(SettingsSection::Reader, StrId::STR_CLEAR_READING_CACHE, SettingAction::ClearCache);
+  addAction(SettingsSection::Reader, StrId::STR_STATS_BACKUP, SettingAction::BackupStats);
+  addAction(SettingsSection::Reader, StrId::STR_STATS_RESTORE, SettingAction::RestoreStats);
 
   addAction(SettingsSection::Library, StrId::STR_LIBRARY_REBUILD, SettingAction::RefreshLibrary);
 
@@ -546,6 +549,17 @@ void SettingsActivity::toggleSelectedSetting() {
         if (!ok) LOG_ERR("SET", "library index build failed");
         GUI.drawPopup(renderer, ok ? tr(STR_LIBRARY_REBUILD_DONE) : tr(STR_LIBRARY_REBUILD_FAILED));
         delay(1000);
+        requestUpdate();
+        break;
+      }
+      case SettingAction::BackupStats:
+      case SettingAction::RestoreStats: {
+        const bool backup = setting.action == SettingAction::BackupStats;
+        RenderLock lock;
+        const bool ok = backup ? readingstats::backupStats() : readingstats::restoreStats();
+        GUI.drawPopup(renderer, ok ? tr(backup ? STR_STATS_BACKUP_DONE : STR_STATS_RESTORE_DONE)
+                                   : tr(backup ? STR_STATS_BACKUP_FAILED : STR_STATS_RESTORE_FAILED));
+        delay(1200);
         requestUpdate();
         break;
       }

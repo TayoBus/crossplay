@@ -19,6 +19,7 @@
 #include "icons/shelfIcons.h"  // fork-local seam
 #include "icons/transfer.h"
 #include "util/BookProgress.h"
+#include "util/CrossInkPortCore.h"
 
 namespace fui = freeink::ui;
 namespace {
@@ -78,6 +79,21 @@ void CoverGridHomeUi::onAction(const fui::ActionEvent& event, void* user) {
   auto& self = *static_cast<CoverGridHomeUi*>(user);
   self.pending = event.value;
   self.app.clearTapFlash();
+}
+
+int CoverGridHomeUi::longPressedBook(const MappedInputManager& input) {
+  int x = 0;
+  int y = 0;
+  if (!books || books->empty() || !input.wasScreenLongPress(x, y)) return -1;
+  const auto contains = [x, y](const fui::Rect& r) {
+    return x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height;
+  };
+  if (contains(heroBounds)) return 0;
+  if (books->size() > 1 && contains(gridBounds)) {
+    return crossinkport::coverGridIndexAt(x, y, gridBounds.x, gridBounds.y, gridBounds.width, gridBounds.height,
+                                          GRID_COLUMNS, GRID_ROWS, static_cast<int>(books->size()));
+  }
+  return -1;
 }
 
 int CoverGridHomeUi::selectedAction(const MappedInputManager& input) {
@@ -225,6 +241,7 @@ void CoverGridHomeUi::drawCurrent(UiScreen& screen, fui::Rect rect, const int co
   gridBounds = layoutGrid(screen.body());
   rect.x = gridBounds.x;
   rect.width = gridBounds.width;
+  heroBounds = rect;
   card.coverPainterUserData = this;
   card.coverPainter = [](fui::DrawTarget& target, fui::Rect cover, const fui::BookCardProps&, void* user) {
     return static_cast<CoverGridHomeUi*>(user)->paintFramedCover(target, cover, 0);

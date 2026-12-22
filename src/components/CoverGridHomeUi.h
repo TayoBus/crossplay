@@ -26,6 +26,10 @@ class CoverGridHomeUi final : public UiAppHost {
   void refreshCoverPaths();
   void setSelection(int selection) { selected = selection; }
   int selectedAction(const MappedInputManager& input);
+  // Book index under a screen long-press on a cover (hero or grid), or -1.
+  // Checked before selectedAction(): consuming the hold suppresses its
+  // release, so the lift cannot also tap-open the book.
+  int longPressedBook(const MappedInputManager& input);
   // Exact generation height, shared by every slot and recorded during draw.
   // Thumbs must be generated at the drawn size: rescaling a dithered 1-bit
   // image aliases badly.
@@ -62,6 +66,7 @@ class CoverGridHomeUi final : public UiAppHost {
   freeink::ui::BookCardProps card;
   freeink::ui::CoverGridProps grid;
   freeink::ui::Rect gridBounds{};
+  freeink::ui::Rect heroBounds{};
   freeink::ui::TabBarProps tabs;
   // fork-local seam: room for the shelf's folders (GAMES, APPS) after
   // upstream's five tabs. See drawTabs().

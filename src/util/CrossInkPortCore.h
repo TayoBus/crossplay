@@ -33,4 +33,20 @@ inline int ruledLineStep(int level) {
   return 1 << (3 - level);
 }
 
+// --- Long-press cover (Home) --------------------------------------------
+// Book index in a cover grid (hero is 0, grid cells start at 1) for a point
+// inside the grid rect, or -1 when the cell holds no book.
+inline int coverGridIndexAt(int x, int y, int gridX, int gridY, int gridW, int gridH, int columns, int rows,
+                            int bookCount) {
+  if (gridW <= 0 || gridH <= 0 || columns <= 0 || rows <= 0) return -1;
+  int col = (x - gridX) * columns / gridW;
+  int row = (y - gridY) * rows / gridH;
+  if (col < 0) col = 0;
+  if (col >= columns) col = columns - 1;
+  if (row < 0) row = 0;
+  if (row >= rows) row = rows - 1;
+  const int index = 1 + row * columns + col;
+  return index < bookCount ? index : -1;
+}
+
 }  // namespace crossinkport

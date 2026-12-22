@@ -27,6 +27,7 @@
 #include "OpdsServerStore.h"
 #include "RecentBooksStore.h"
 #include "components/UITheme.h"
+#include "util/BookCacheUtils.h"
 #include "fontIds.h"
 
 // --- fork-local seam ---------------------------------------------------
@@ -346,6 +347,7 @@ void HomeActivity::freeCoverBuffer() {
 }
 
 void HomeActivity::loop() {
+  if (optionPopup.handleInput(mappedInput, [this] { requestUpdate(); })) return;
   const int menuCount = getMenuItemCount();
   const auto& metrics = UITheme::getInstance().getMetrics();
 
@@ -419,6 +421,12 @@ void HomeActivity::loop() {
   }
 
   if (coverGridUi) {
+    if (const int held = coverGridUi->longPressedBook(mappedInput); held >= 0) {
+      selectorIndex = held;
+      haptic_feedback::touchAction();
+      showBookMenu(held);
+      return;
+    }
     const int touched = coverGridUi->selectedAction(mappedInput);
     if (touched >= 0 && touched < menuCount) {
       selectorIndex = touched;
@@ -473,6 +481,20 @@ void HomeActivity::loop() {
   const int coverColumnCount = std::max(1, metrics.homeRecentBooksCount);
   const int recentCount = std::min(static_cast<int>(recentBooks.size()), coverColumnCount);
   const int coverColumnWidth = (content.width - 2 * metrics.contentSidePadding) / coverColumnCount;
+  {
+    int holdX = 0;
+    int holdY = 0;
+    if (recentCount > 0 && mappedInput.wasScreenLongPress(holdX, holdY) && holdY >= metrics.homeTopPadding &&
+        holdY < coverBottomDrawn) {
+      const int col = (holdX - (content.x + metrics.contentSidePadding)) / std::max(1, coverColumnWidth);
+      if (col >= 0 && col < recentCount) {
+        selectorIndex = col;
+        haptic_feedback::touchAction();
+        showBookMenu(col);
+        return;
+      }
+    }
+  }
   int touchedBook = -1;
   const auto coverTouch = mappedInput.colTouch(touchedBook, content.x + metrics.contentSidePadding, coverColumnWidth,
                                                recentCount, metrics.homeTopPadding, coverBottomDrawn, coverColumnWidth);
@@ -525,6 +547,8 @@ void HomeActivity::loop() {
 }
 
 void HomeActivity::render(RenderLock&&) {
+  // Book menu rides over the home frame already in the buffer.
+  if (optionPopup.processRender(renderer, mappedInput)) return;
   const auto& metrics = UITheme::getInstance().getMetrics();
   const auto pageWidth = renderer.getScreenWidth();
   const auto pageHeight = renderer.getScreenHeight();
@@ -700,3 +724,46 @@ void HomeActivity::onFileTransferOpen() { activityManager.goToFileTransfer(); }
 void HomeActivity::onOpdsBrowserOpen() { activityManager.goToBrowser(); }
 
 void HomeActivity::onPluginsOpen() { activityManager.goToPlugins(); }
+
+void HomeActivity::showBookMenu(const int bookIndex) {
+  if (bookIndex < 0 || bookIndex >= static_cast<int>(recentBooks.size()) || optionPopup.isActive()) return;
+  const std::string path = recentBooks[bookIndex].path;
+  const std::string title = recentBooks[bookIndex].title.empty() ? tr(STR_BOOK) : recentBooks[bookIndex].title;
+  const char* bookOptions[] = {tr(STR_OPEN), tr(STR_REMOVE_FROM_RECENTS), tr(STR_DELETE_CACHE)};
+  optionPopup.show(title.c_str(), bookOptions, 3, 0, [this, path](const int index) {
+    if (index == 0) {
+      onRecentBookSelected(path);
+    } else if (index == 1) {
+      RECENT_BOOKS.removeByPath(path);
+      refreshAfterBookRemoved();
+    } else if (index == 2) {
+      clearBookCache(path);
+      coverRendered = false;
+      coverBufferStored = false;
+      recentsLoaded = false;
+      requestUpdate();
+    }
+  });
+  requestUpdate();
+}
+
+void HomeActivity::refreshAfterBookRemoved() {
+  const auto& metrics = UITheme::getInstance().getMetrics();
+  loadRecentBooks(coverGridUi ? CoverGridHomeUi::MAX_BOOKS : metrics.homeRecentBooksCount);
+  hasContinueReading = !recentBooks.empty();
+  if (coverGridUi) {
+    fillCoverGridFromLibrary();
+    resolveGridCoverPaths();
+    const HomeMenuItem slot = slotItem();
+    coverGridUi->begin(recentBooks,
+                       slot == HomeMenuItem::PLUGINS        ? CoverGridHomeUi::SlotTab::PLUGINS
+                       : slot == HomeMenuItem::OPDS_BROWSER ? CoverGridHomeUi::SlotTab::OPDS
+                                                            : CoverGridHomeUi::SlotTab::NONE,
+                       hasContinueReading);
+  }
+  selectorIndex = std::min(selectorIndex, std::max(0, getMenuItemCount() - 1));
+  coverRendered = false;
+  coverBufferStored = false;
+  recentsLoaded = false;
+  requestUpdate();
+}

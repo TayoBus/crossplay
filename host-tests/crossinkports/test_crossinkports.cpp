@@ -34,6 +34,13 @@ int main() {
   assert(ruledLineStep(3) == 1);
   assert(ruledLineStep(4) == 0);
 
+  // Long-press cover grid index (3x2 grid under the hero, 7 books max).
+  assert(coverGridIndexAt(10, 10, 0, 0, 300, 200, 3, 2, 7) == 1);
+  assert(coverGridIndexAt(150, 10, 0, 0, 300, 200, 3, 2, 7) == 2);
+  assert(coverGridIndexAt(299, 199, 0, 0, 300, 200, 3, 2, 7) == 6);
+  assert(coverGridIndexAt(299, 199, 0, 0, 300, 200, 3, 2, 4) == -1);
+  assert(coverGridIndexAt(10, 10, 0, 0, 0, 200, 3, 2, 7) == -1);
+
   std::printf("crossinkports: all ok\n");
   return 0;
 }

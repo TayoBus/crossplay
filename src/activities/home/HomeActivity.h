@@ -10,6 +10,7 @@
 // and the host simulator build (libc++) instantiates it in every including TU.
 #include "RecentBooksStore.h"
 #include "components/CoverGridHomeUi.h"
+#include "components/OptionPopup.h"
 #include "util/ButtonNavigator.h"
 
 struct Rect;
@@ -60,6 +61,10 @@ class HomeActivity final : public Activity {
   int menuTopRendered = 0;
   // Row gap actually drawn; the touch grid must use the same one.
   std::vector<RecentBook> recentBooks;
+  // Long-press cover book menu (CrossInk port).
+  OptionPopup optionPopup;
+  void showBookMenu(int bookIndex);
+  void refreshAfterBookRemoved();
   const HomeMenuItem initialMenuItem;
   const bool cleanInitialRefresh;
 

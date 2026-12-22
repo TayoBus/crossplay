@@ -76,4 +76,24 @@ inline int migratedMargin(bool hasSplit, int splitValue, int legacyValue, int ma
   return value;
 }
 
+// --- Time Left ----------------------------------------------------------
+// Minutes to read `remainingPages` at the session's observed pace
+// (speedSeconds over speedSamples eligible pages). 0 = no estimate yet
+// (same eligibility gate as WPM: 3 pages). Rounds up, minimum 1.
+inline int timeLeftMinutes(int remainingPages, uint32_t speedSeconds, uint16_t speedSamples) {
+  if (remainingPages <= 0 || speedSamples < 3 || speedSeconds == 0) return 0;
+  const uint64_t seconds = static_cast<uint64_t>(remainingPages) * speedSeconds / speedSamples;
+  const int minutes = static_cast<int>((seconds + 59) / 60);
+  return minutes < 1 ? 1 : minutes;
+}
+
+// Estimated pages left in the whole book: the chapter's page count scaled
+// by its share of the book (chapterFraction 0..1), times the unread share.
+inline int bookRemainingPages(int chapterPages, float chapterFraction, float bookProgressPercent) {
+  if (chapterPages <= 0 || chapterFraction < 0.01f) return 0;
+  const float totalPages = chapterPages / chapterFraction;
+  const float remaining = totalPages * (100.0f - bookProgressPercent) / 100.0f;
+  return remaining > 0 ? static_cast<int>(remaining + 0.5f) : 0;
+}
+
 }  // namespace crossinkport

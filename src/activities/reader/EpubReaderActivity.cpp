@@ -818,6 +818,22 @@ void EpubReaderActivity::loop() {
     pendingReadFolderMove = false;
   }
 
+  // Tap-to-hide status bar (CrossInk port): a tap in the bottom status lane
+  // toggles the bar instead of turning the page. Checked before page-turn
+  // detection; wasScreenTapped() does not consume, so other taps fall through.
+  if (SETTINGS.tapToHideStatusBar && !ReaderUtils::readerTouchDisabled() && mappedInput.hasTouch()) {
+    int tapX = 0;
+    int tapY = 0;
+    const int laneTop = renderer.getScreenHeight() - UITheme::getReaderStatusBarHeight() -
+                        UITheme::getInstance().getMetrics().statusBarVerticalMargin;
+    if (mappedInput.wasScreenTapped(tapX, tapY) && tapY >= laneTop) {
+      statusBarTemporarilyHidden = !statusBarTemporarilyHidden;
+      haptic_feedback::touchAction();
+      requestUpdate();
+      return;
+    }
+  }
+
   const auto touch =
       ReaderUtils::detectTouchPageTurn(renderer, mappedInput, ReaderUtils::isRtlBookLanguage(epub->getLanguage()));
 
@@ -2564,6 +2580,7 @@ void EpubReaderActivity::drawRuledLines(const Page& page, const int fontId, cons
 }
 
 void EpubReaderActivity::renderStatusBar() const {
+  if (statusBarTemporarilyHidden) return;
   const int currentPage = section ? section->currentPage + 1 : 1;
   const float pageCount = section ? section->estimatedTotalPages() : 1;
   const float sectionChapterProg = (pageCount > 0) ? (static_cast<float>(currentPage) / pageCount) : 0;
@@ -2601,9 +2618,24 @@ void EpubReaderActivity::renderStatusBar() const {
     title = epub ? epub->getTitle() : "";
   }
 
+  // Time Left (CrossInk port): remaining pages at the session's pace.
+  int timeLeft = 0;
+  if (sb.timeLeftMode != CrossPointSettings::TIME_LEFT_HIDE && section) {
+    int remainingPages = 0;
+    if (sb.timeLeftMode == CrossPointSettings::TIME_LEFT_CHAPTER) {
+      remainingPages = static_cast<int>(pageCount) - currentPage;
+    } else if (epub) {
+      const float chapterFraction =
+          epub->calculateProgress(currentSpineIndex, 1.0f) - epub->calculateProgress(currentSpineIndex, 0.0f);
+      remainingPages = crossinkport::bookRemainingPages(static_cast<int>(pageCount), chapterFraction, bookProgress);
+    }
+    timeLeft = crossinkport::timeLeftMinutes(remainingPages, readerSession.speedSeconds(),
+                                             readerSession.speedSamples());
+  }
+
   GUI.drawStatusBar(renderer, bookProgress, currentPage, pageCount, title, 0, textYOffset, true, currentPageBookmarked,
-                    section ? section->isBuilding() : false,
-                    sb.showReadingSpeed ? readerSession.wordsPerMinute() : 0);
+                    section ? section->isBuilding() : false, sb.showReadingSpeed ? readerSession.wordsPerMinute() : 0,
+                    timeLeft);
 }
 
 // ---------------------------------------------------------------------------

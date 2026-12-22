@@ -46,6 +46,8 @@ class EpubReaderActivity final : public ReaderActivity {
   static constexpr uint8_t MAX_PAGE_LOAD_RETRIES = 3;
   bool automaticPageTurnActive = false;
   bool showBookmarkMessage = false;
+  // Tap-to-hide status bar (CrossInk port): hidden until the lane is tapped again.
+  bool statusBarTemporarilyHidden = false;
   bool showDictionaryMessage = false;
   unsigned long dictionaryMessageTime = 0UL;
   bool showFontDamagedMessage = false;

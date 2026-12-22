@@ -56,6 +56,18 @@ int main() {
   assert(migratedMargin(false, 0, 100, 5, 40) == 40);
   assert(migratedMargin(true, 1, 15, 5, 40) == 5);
 
+  // Time Left: pace from eligible pages, gated like WPM, rounds up.
+  assert(timeLeftMinutes(10, 300, 5) == 10);   // 60s/page x 10 pages
+  assert(timeLeftMinutes(1, 90, 3) == 1);      // 30s -> 1 min minimum
+  assert(timeLeftMinutes(10, 300, 2) == 0);    // not enough samples
+  assert(timeLeftMinutes(0, 300, 5) == 0);
+  assert(timeLeftMinutes(10, 0, 5) == 0);
+  // Book remaining pages from chapter share + progress.
+  assert(bookRemainingPages(20, 0.1f, 50.0f) == 100);
+  assert(bookRemainingPages(20, 0.1f, 100.0f) == 0);
+  assert(bookRemainingPages(20, 0.001f, 50.0f) == 0);
+  assert(bookRemainingPages(0, 0.1f, 50.0f) == 0);
+
   std::printf("crossinkports: all ok\n");
   return 0;
 }

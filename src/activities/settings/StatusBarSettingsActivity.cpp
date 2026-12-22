@@ -26,6 +26,8 @@ enum MenuItem {
   ITEM_TITLE,
   ITEM_BATTERY,
   ITEM_READING_SPEED,
+  ITEM_TIME_LEFT,
+  ITEM_TAP_TO_HIDE,
   ITEM_XTC_STATUS_BAR,
   ITEM_CLOCK,  // RTC boards only
   ITEM_COUNT
@@ -44,6 +46,8 @@ const StrId menuNames[FULL_MENU_ITEMS] = {
     StrId::STR_TITLE,
     StrId::STR_BATTERY,
     StrId::STR_READING_SPEED,
+    StrId::STR_TIME_LEFT,
+    StrId::STR_TAP_TO_HIDE_STATUS_BAR,
     StrId::STR_XTC_STATUS_BAR,
     StrId::STR_CLOCK,
 };
@@ -57,6 +61,9 @@ const StrId progressBarThicknessNames[PROGRESS_BAR_THICKNESS_ITEMS] = {
 
 constexpr int TITLE_ITEMS = 3;
 const StrId titleNames[TITLE_ITEMS] = {StrId::STR_BOOK, StrId::STR_CHAPTER, StrId::STR_HIDE};
+
+constexpr int TIME_LEFT_ITEMS = 3;
+const StrId timeLeftNames[TIME_LEFT_ITEMS] = {StrId::STR_HIDE, StrId::STR_CHAPTER, StrId::STR_BOOK};
 
 constexpr int XTC_STATUS_BAR_ITEMS = 3;
 const StrId xtcStatusBarNames[XTC_STATUS_BAR_ITEMS] = {StrId::STR_HIDE, StrId::STR_BOTTOM, StrId::STR_TOP};
@@ -152,6 +159,16 @@ void StatusBarSettingsActivity::handleSelection() {
     case ITEM_READING_SPEED:
       SETTINGS.statusBarReadingSpeed = (SETTINGS.statusBarReadingSpeed + 1) % 2;
       break;
+    case ITEM_TIME_LEFT:
+      optionPopup.show(StrId::STR_TIME_LEFT, timeLeftNames, TIME_LEFT_ITEMS, SETTINGS.statusBarTimeLeft,
+                       [this](int idx) {
+                         SETTINGS.statusBarTimeLeft = idx;
+                         SETTINGS.saveToFile();
+                       });
+      return;
+    case ITEM_TAP_TO_HIDE:
+      SETTINGS.tapToHideStatusBar = (SETTINGS.tapToHideStatusBar + 1) % 2;
+      break;
     case ITEM_XTC_STATUS_BAR:
       optionPopup.show(StrId::STR_XTC_STATUS_BAR, xtcStatusBarNames, XTC_STATUS_BAR_ITEMS, SETTINGS.xtcStatusBarMode,
                        [this](int idx) {
@@ -176,6 +193,8 @@ std::string StatusBarSettingsActivity::rowValueText(const int index) {
       return I18N.get(progressBarThicknessNames[SETTINGS.statusBarProgressBarThickness]);
     case ITEM_TITLE:
       return I18N.get(titleNames[SETTINGS.statusBarTitle]);
+    case ITEM_TIME_LEFT:
+      return I18N.get(timeLeftNames[SETTINGS.statusBarTimeLeft < TIME_LEFT_ITEMS ? SETTINGS.statusBarTimeLeft : 0]);
     case ITEM_XTC_STATUS_BAR:
       return I18N.get(xtcStatusBarNames[SETTINGS.xtcStatusBarMode]);
     case ITEM_CLOCK:
@@ -210,6 +229,7 @@ void StatusBarSettingsActivity::buildScreen(UiScreen& screen) {
   GUI.setCheckboxRow(rowItems_[ITEM_BOOK_PROGRESS_PERCENTAGE], SETTINGS.statusBarBookProgressPercentage);
   GUI.setCheckboxRow(rowItems_[ITEM_BATTERY], SETTINGS.statusBarBattery);
   GUI.setCheckboxRow(rowItems_[ITEM_READING_SPEED], SETTINGS.statusBarReadingSpeed);
+  GUI.setCheckboxRow(rowItems_[ITEM_TAP_TO_HIDE], SETTINGS.tapToHideStatusBar);
 
   fui::ListProps props;
   props.items = rowItems_;
@@ -249,7 +269,8 @@ void StatusBarSettingsActivity::render(RenderLock&&) {
 
   // Anchor the preview as a footer directly above the button hints.
   GUI.drawStatusBar(renderer, 75, 8, 32, title, metrics.buttonHintsHeight, 0, false, false, false,
-                    SETTINGS.statusBarReadingSpeed ? 212 : 0);
+                    SETTINGS.statusBarReadingSpeed ? 212 : 0,
+                    SETTINGS.statusBarTimeLeft != CrossPointSettings::TIME_LEFT_HIDE ? 12 : 0);
 
   renderer.drawCenteredText(UI_10_FONT_ID,
                             renderer.getScreenHeight() - UITheme::getInstance().getStatusBarHeight() -

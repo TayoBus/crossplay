@@ -70,6 +70,14 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     XTC_STATUS_BAR_MODE_COUNT
   };
 
+  // Time Left in the reader status bar (CrossInk port).
+  enum STATUS_BAR_TIME_LEFT {
+    TIME_LEFT_HIDE = 0,
+    TIME_LEFT_CHAPTER = 1,
+    TIME_LEFT_BOOK = 2,
+    STATUS_BAR_TIME_LEFT_COUNT
+  };
+
   enum STATUS_BAR_CLOCK_MODE {
     STATUS_BAR_CLOCK_HIDE = 0,
     STATUS_BAR_CLOCK_RIGHT = 1,
@@ -302,6 +310,11 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Reading speed (WPM) in the EPUB status bar, once the session has enough
   // eligible pages. Default on: it only appears after ~3 pages read.
   uint8_t statusBarReadingSpeed = 1;
+  // Time Left estimate (STATUS_BAR_TIME_LEFT). Default hidden.
+  uint8_t statusBarTimeLeft = TIME_LEFT_HIDE;
+  // Tap the status bar while reading to hide it until tapped again
+  // (CrossInk port). Default off.
+  uint8_t tapToHideStatusBar = 0;
   uint8_t xtcStatusBarMode = XTC_STATUS_BAR_HIDE;
   // Clock display in status bar (any board whose RTC probe succeeds)
   uint8_t statusBarClock = STATUS_BAR_CLOCK_HIDE;
@@ -564,6 +577,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     bool showBattery = false;
     bool showBatteryPercent = false;
     bool showReadingSpeed = false;
+    uint8_t timeLeftMode = TIME_LEFT_HIDE;  // STATUS_BAR_TIME_LEFT
     uint8_t clockMode = STATUS_BAR_CLOCK_HIDE;  // STATUS_BAR_CLOCK_MODE
     bool clock12h = false;
     uint8_t progressBarMode = HIDE_PROGRESS;  // STATUS_BAR_PROGRESS_BAR
@@ -577,7 +591,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     // concern: pass halClock.isAvailable(), or true for layout reservation.
     bool textLaneVisible(bool clockAvailable) const {
       return showChapterPageCount || showBookProgressPercent || showsTitle() || showBattery || showReadingSpeed ||
-             (showsClock() && clockAvailable);
+             timeLeftMode != TIME_LEFT_HIDE || (showsClock() && clockAvailable);
     }
   };
   StatusBarSpec statusBarSpec() const;

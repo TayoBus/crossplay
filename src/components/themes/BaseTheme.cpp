@@ -871,7 +871,7 @@ void BaseTheme::fillPopupProgress(const GfxRenderer& renderer, const Rect& layou
 void BaseTheme::drawStatusBar(GfxRenderer& renderer, const float bookProgress, const int currentPage,
                               const int pageCount, std::string title, const int paddingBottom, const int textYOffset,
                               const bool fillMargin, const bool isPageBookmarked, const bool pageCountEstimated,
-                              const uint32_t readingWpm) {
+                              const uint32_t readingWpm, const int timeLeftMinutes) {
   auto metrics = UITheme::getInstance().getMetrics();
   int orientedMarginTop, orientedMarginRight, orientedMarginBottom, orientedMarginLeft;
   renderer.getOrientedViewableTRBL(&orientedMarginTop, &orientedMarginRight, &orientedMarginBottom,
@@ -933,6 +933,21 @@ void BaseTheme::drawStatusBar(GfxRenderer& renderer, const float bookProgress, c
     const int gap = rightClusterWidth > 0 ? 10 : 0;
     renderer.drawText(SMALL_FONT_ID, rightClusterX - rightClusterWidth - gap - wpmWidth, textY, wpmStr);
     rightClusterWidth += gap + wpmWidth;
+  }
+
+  // Time Left estimate, left of the reading-speed cluster (CrossInk port).
+  // 0 = hidden or no pace estimate yet; draw nothing then.
+  if (timeLeftMinutes > 0) {
+    char leftStr[24];
+    if (timeLeftMinutes >= 60) {
+      snprintf(leftStr, sizeof(leftStr), "~%dh %02dm", timeLeftMinutes / 60, timeLeftMinutes % 60);
+    } else {
+      snprintf(leftStr, sizeof(leftStr), "~%dm", timeLeftMinutes);
+    }
+    const int leftWidth = renderer.getTextWidth(SMALL_FONT_ID, leftStr);
+    const int gap = rightClusterWidth > 0 ? 10 : 0;
+    renderer.drawText(SMALL_FONT_ID, rightClusterX - rightClusterWidth - gap - leftWidth, textY, leftStr);
+    rightClusterWidth += gap + leftWidth;
   }
 
   // Draw Progress Bar

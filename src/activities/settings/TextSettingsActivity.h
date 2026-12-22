@@ -39,6 +39,7 @@ class TextSettingsActivity final : public UiTabListActivity {
     ScreenMarginVertical,
     ScreenMarginHorizontal,
     RuledLines,
+    TextDarkness,
     Count
   };
   enum class StyleRow { FocusReading, Hyphenation, EmbeddedStyle, AntiAliasing, GuideDots, ForceIndents, Count };

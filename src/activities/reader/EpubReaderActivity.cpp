@@ -2275,6 +2275,12 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
                                         const int orientedMarginRight, const int orientedMarginBottom,
                                         const int orientedMarginLeft) {
   const ReaderUtils::ReaderRefreshScope readerRefresh;
+  // Text Darkness (CrossInk port) applies to this page render only.
+  struct DarknessScope {
+    GfxRenderer& renderer;
+    ~DarknessScope() { renderer.setTextDarkness(0); }
+  } darknessScope{renderer};
+  renderer.setTextDarkness(SETTINGS.textDarkness);
   const auto t0 = millis();
   const int fontId = SETTINGS.getReaderFontId();
   ImageBlock::clearRenderFailures();

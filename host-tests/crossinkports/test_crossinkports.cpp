@@ -3,6 +3,7 @@
 #include <cstdio>
 
 #include "CrossInkPortCore.h"
+#include "GlyphBitmap.h"
 #include "IndonesianHyphenation.h"
 
 using namespace crossinkport;
@@ -177,6 +178,16 @@ int main() {
   assert(pinchStepDirection(1.3f) == 1);
   assert(pinchStepDirection(0.7f) == -1);
   assert(pinchStepDirection(1.05f) == 0);
+
+  // Text Darkness plane levels: Normal / Dark / Darker.
+  assert(glyphBitmap::levelsFor(glyphBitmap::Plane::BW, 0) == 0x0e);
+  assert(glyphBitmap::levelsFor(glyphBitmap::Plane::BW, 2) == 0x0e);
+  assert(glyphBitmap::levelsFor(glyphBitmap::Plane::GrayMSB, 0) == 0x06);
+  assert(glyphBitmap::levelsFor(glyphBitmap::Plane::GrayLSB, 0) == 0x04);
+  assert(glyphBitmap::levelsFor(glyphBitmap::Plane::GrayMSB, 1) == 0x02);
+  assert(glyphBitmap::levelsFor(glyphBitmap::Plane::GrayLSB, 1) == 0x02);
+  assert(glyphBitmap::levelsFor(glyphBitmap::Plane::GrayMSB, 2) == 0x00);
+  assert(glyphBitmap::levelsFor(glyphBitmap::Plane::GrayLSB, 2) == 0x00);
 
   std::printf("crossinkports: all ok\n");
   return 0;

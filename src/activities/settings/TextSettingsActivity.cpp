@@ -28,7 +28,7 @@ constexpr StrId TAB_NAME_IDS[] = {StrId::STR_FONT, StrId::STR_SIZE, StrId::STR_L
 constexpr StrId LAYOUT_ROW_NAME_IDS[] = {
     StrId::STR_LINE_SPACING,          StrId::STR_WORD_SPACING, StrId::STR_CHARACTER_SPACING, StrId::STR_EXTRA_SPACING,
     StrId::STR_PARAGRAPH_INDENTATION, StrId::STR_ALIGNMENT,    StrId::STR_SCREEN_MARGIN_VERTICAL,
-    StrId::STR_SCREEN_MARGIN_HORIZONTAL, StrId::STR_RULED_LINES};
+    StrId::STR_SCREEN_MARGIN_HORIZONTAL, StrId::STR_RULED_LINES, StrId::STR_TEXT_DARKNESS};
 constexpr StrId STYLE_ROW_NAME_IDS[] = {StrId::STR_FOCUS_READING,
                                         StrId::STR_HYPHENATION_NO_PREVIEW,
                                         StrId::STR_EMBEDDED_STYLE_NO_PREVIEW,
@@ -473,6 +473,15 @@ void TextSettingsActivity::confirmLayoutRow(int row) {
       requestUpdate();
       break;
     }
+    case LayoutRow::TextDarkness: {
+      static constexpr StrId DARKNESS_IDS[] = {StrId::STR_NORMAL, StrId::STR_DARK, StrId::STR_DARKER};
+      optionPopup_.show(StrId::STR_TEXT_DARKNESS, DARKNESS_IDS, 3, SETTINGS.textDarkness, [](int idx) {
+        SETTINGS.textDarkness = static_cast<uint8_t>(idx);
+        SETTINGS.saveToFile();
+      });
+      requestUpdate();
+      break;
+    }
     default:
       break;
   }
@@ -505,6 +514,10 @@ std::string TextSettingsActivity::layoutValueText(int row) const {
       static constexpr StrId RULED_IDS[] = {StrId::STR_STATE_OFF, StrId::STR_LIGHT, StrId::STR_PROGRESS_BAR_MEDIUM,
                                             StrId::STR_DARK};
       return I18N.get(RULED_IDS[SETTINGS.ruledLines < 4 ? SETTINGS.ruledLines : 0]);
+    }
+    case LayoutRow::TextDarkness: {
+      static constexpr StrId DARKNESS_IDS[] = {StrId::STR_NORMAL, StrId::STR_DARK, StrId::STR_DARKER};
+      return I18N.get(DARKNESS_IDS[SETTINGS.textDarkness < 3 ? SETTINGS.textDarkness : 0]);
     }
 
     default:

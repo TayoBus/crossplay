@@ -52,6 +52,7 @@ class GfxRenderer {
   RenderMode renderMode;
   mutable bool absoluteGrayPlanes = false;
   bool ditherImagesInBw = false;
+  uint8_t textDarkness_ = 0;  // Text Darkness level, reader-scoped
   Orientation orientation;
   bool fadingFix;
   uint8_t* frameBuffer = nullptr;
@@ -411,6 +412,8 @@ class GfxRenderer {
   // "any ink is black". Only for pages that get no image grayscale pass,
   // because overlay gray planes expect every gray pixel black in the base.
   void setDitherImagesInBw(bool enabled) { ditherImagesInBw = enabled; }
+  void setTextDarkness(uint8_t level) { textDarkness_ = level > 2 ? 2 : level; }
+  uint8_t textDarkness() const { return textDarkness_; }
   bool imagesDitheredInBw() const { return ditherImagesInBw; }
 
   // Tiled grayscale (X4): stream one band of a plane straight to controller RAM

@@ -345,6 +345,10 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t characterSpacing = CHARACTER_SPACING_OFFSET;
   int8_t getCharacterSpacing() const { return static_cast<int8_t>(characterSpacing - CHARACTER_SPACING_OFFSET); }
   uint8_t textAntiAliasing = 1;
+  // Text Darkness (CrossInk port): 0 = Normal (default), 1 = Dark,
+  // 2 = Darker. Promotes anti-aliased gray levels toward black in the
+  // EPUB reader; no effect with anti-aliasing off (already all black).
+  uint8_t textDarkness = 0;
   // Short power button click behaviour
   uint8_t shortPwrBtn = IGNORE;
   // Power double click (see hasPowerDoubleClick()); Ignore disables the

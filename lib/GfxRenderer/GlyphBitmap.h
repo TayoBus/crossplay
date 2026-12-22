@@ -80,6 +80,19 @@ __attribute__((always_inline)) inline void paint(uint8_t* buffer, int destinatio
     buffer[destination >> 3] |= mask;
 }
 
+// Which 2bpp source values a plane paints, by Text Darkness level
+// (CrossInk port). Normal: light gray (1) is MSB-only, dark gray (2) is
+// MSB+LSB, black (3) is the BW base alone. Dark promotes 1 to dark gray
+// and 2 to black; Darker promotes both grays to black. The BW base
+// always paints every non-white value, so darkness only moves values
+// between the gray planes and black.
+inline uint8_t levelsFor(Plane plane, int darkness) {
+  if (plane == Plane::BW) return 0x0e;
+  if (darkness <= 0) return plane == Plane::GrayMSB ? 0x06 : 0x04;
+  if (darkness == 1) return plane == Plane::GrayMSB ? 0x02 : 0x02;
+  return 0x00;
+}
+
 // Paint a packed glyph into target.
 //
 // bitmap: rows are contiguous, MSB first, 1 or 2 bits per pixel; widths need
@@ -92,12 +105,12 @@ __attribute__((always_inline)) inline void paint(uint8_t* buffer, int destinatio
 //   every plane.
 // Clipping happens before pixel decoding, so fully hidden glyphs cost nothing.
 inline void draw(const uint8_t* bitmap, int width, int height, bool twoBit, Plane plane, bool state,
-                 const Target& target, Clip clip) {
+                 const Target& target, Clip clip, int darkness = 0) {
   // Bit n of levels set means source value n is painted.
   uint8_t levels = 0x02;
   bool clearBits = state;
   if (twoBit) {
-    levels = plane == Plane::BW ? 0x0e : plane == Plane::GrayMSB ? 0x06 : 0x04;
+    levels = levelsFor(plane, darkness);
     if (plane != Plane::BW) clearBits = false;
   }
 

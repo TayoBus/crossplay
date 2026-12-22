@@ -152,6 +152,20 @@ https://openfontlicense.org
 Full terms: see the shared OFL 1.1 section at the end of this file.
 
 ========================================================================
+Lexend
+Source: https://raw.githubusercontent.com/google/fonts/main/ofl/lexend/OFL.txt
+========================================================================
+
+Copyright 2018 The Lexend Project Authors (https://github.com/googlefonts/lexend), with Reserved Font Name "RevReading Lexend".
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is also available with a FAQ at:
+https://scripts.sil.org/OFL
+
+
+Full terms: see the shared OFL 1.1 section at the end of this file.
+
+========================================================================
 LibreBaskerville
 Source: https://raw.githubusercontent.com/impallari/Libre-Baskerville/master/OFL.txt
 ========================================================================

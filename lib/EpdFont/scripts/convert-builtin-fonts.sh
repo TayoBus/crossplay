@@ -17,6 +17,22 @@ for size in ${NOTOSANS_FONT_SIZES[@]}; do
   done
 done
 
+# Lexend/Bitter built-ins (CrossInk port). Variable fonts instanced to
+# static TTFs in source/ (Lexend 400/700, Bitter 500/700 + italics);
+# Lexend has no italic, its italic slots reuse regular/bold at runtime.
+for size in ${NOTOSANS_FONT_SIZES[@]}; do
+  for style in Regular Italic Bold BoldItalic; do
+    font_name="bitter_${size}_$(echo $style | tr '[:upper:]' '[:lower:]')"
+    python fontconvert.py $font_name $size "../builtinFonts/source/Bitter/Bitter-${style}.ttf" --2bit --compress --pnum --zopfli > "../builtinFonts/${font_name}.h"
+    echo "Generated ${font_name}.h"
+  done
+  for style in Regular Bold; do
+    font_name="lexend_${size}_$(echo $style | tr '[:upper:]' '[:lower:]')"
+    python fontconvert.py $font_name $size "../builtinFonts/source/Lexend/Lexend-${style}.ttf" --2bit --compress --pnum --zopfli > "../builtinFonts/${font_name}.h"
+    echo "Generated ${font_name}.h"
+  done
+done
+
 UI_FONT_SIZES=(10 12)
 UI_FONT_STYLES=("Regular" "Bold")
 

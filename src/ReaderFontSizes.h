@@ -24,6 +24,8 @@ inline constexpr uint8_t BUILTIN_READER_POINT_SIZES[] = {12, 14, 16, 18};
 inline int builtinReaderFontVariant(const int fontId, const float scale) {
   static constexpr int FAMILIES[][std::size(BUILTIN_READER_POINT_SIZES)] = {
       {NOTOSANS_12_FONT_ID, NOTOSANS_14_FONT_ID, NOTOSANS_16_FONT_ID, NOTOSANS_18_FONT_ID},
+      {LEXEND_12_FONT_ID, LEXEND_14_FONT_ID, LEXEND_16_FONT_ID, LEXEND_18_FONT_ID},
+      {BITTER_12_FONT_ID, BITTER_14_FONT_ID, BITTER_16_FONT_ID, BITTER_18_FONT_ID},
   };
   for (const int* family : FAMILIES) {
     const int* end = family + std::size(BUILTIN_READER_POINT_SIZES);

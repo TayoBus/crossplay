@@ -44,6 +44,70 @@ ruby -rdigest -e 'puts [
 ].map{|f| Digest::SHA256.hexdigest(File.read(f)).to_i(16) }.sum % (2 ** 32) - (2 ** 31)'
 ))"
 
+echo "#define LEXEND_12_FONT_ID ($(
+ruby -rdigest -e 'puts [
+  "./lexend_12_regular.h",
+  "./lexend_12_bold.h",
+].map{|f| Digest::SHA256.hexdigest(File.read(f)).to_i(16) }.sum % (2 ** 32) - (2 ** 31)'
+))"
+
+echo "#define LEXEND_14_FONT_ID ($(
+ruby -rdigest -e 'puts [
+  "./lexend_14_regular.h",
+  "./lexend_14_bold.h",
+].map{|f| Digest::SHA256.hexdigest(File.read(f)).to_i(16) }.sum % (2 ** 32) - (2 ** 31)'
+))"
+
+echo "#define LEXEND_16_FONT_ID ($(
+ruby -rdigest -e 'puts [
+  "./lexend_16_regular.h",
+  "./lexend_16_bold.h",
+].map{|f| Digest::SHA256.hexdigest(File.read(f)).to_i(16) }.sum % (2 ** 32) - (2 ** 31)'
+))"
+
+echo "#define LEXEND_18_FONT_ID ($(
+ruby -rdigest -e 'puts [
+  "./lexend_18_regular.h",
+  "./lexend_18_bold.h",
+].map{|f| Digest::SHA256.hexdigest(File.read(f)).to_i(16) }.sum % (2 ** 32) - (2 ** 31)'
+))"
+
+echo "#define BITTER_12_FONT_ID ($(
+ruby -rdigest -e 'puts [
+  "./bitter_12_regular.h",
+  "./bitter_12_bold.h",
+  "./bitter_12_bolditalic.h",
+  "./bitter_12_italic.h",
+].map{|f| Digest::SHA256.hexdigest(File.read(f)).to_i(16) }.sum % (2 ** 32) - (2 ** 31)'
+))"
+
+echo "#define BITTER_14_FONT_ID ($(
+ruby -rdigest -e 'puts [
+  "./bitter_14_regular.h",
+  "./bitter_14_bold.h",
+  "./bitter_14_bolditalic.h",
+  "./bitter_14_italic.h",
+].map{|f| Digest::SHA256.hexdigest(File.read(f)).to_i(16) }.sum % (2 ** 32) - (2 ** 31)'
+))"
+
+echo "#define BITTER_16_FONT_ID ($(
+ruby -rdigest -e 'puts [
+  "./bitter_16_regular.h",
+  "./bitter_16_bold.h",
+  "./bitter_16_bolditalic.h",
+  "./bitter_16_italic.h",
+].map{|f| Digest::SHA256.hexdigest(File.read(f)).to_i(16) }.sum % (2 ** 32) - (2 ** 31)'
+))"
+
+echo "#define BITTER_18_FONT_ID ($(
+ruby -rdigest -e 'puts [
+  "./bitter_18_regular.h",
+  "./bitter_18_bold.h",
+  "./bitter_18_bolditalic.h",
+  "./bitter_18_italic.h",
+].map{|f| Digest::SHA256.hexdigest(File.read(f)).to_i(16) }.sum % (2 ** 32) - (2 ** 31)'
+))"
+
 echo "#define UI_10_FONT_ID ($(
 ruby -rdigest -e 'puts [
   "./ubuntu_10_regular.h",
@@ -69,6 +133,14 @@ FONT_ID_NAMES=(
   NOTOSANS_14_FONT_ID
   NOTOSANS_16_FONT_ID
   NOTOSANS_18_FONT_ID
+  LEXEND_12_FONT_ID
+  LEXEND_14_FONT_ID
+  LEXEND_16_FONT_ID
+  LEXEND_18_FONT_ID
+  BITTER_12_FONT_ID
+  BITTER_14_FONT_ID
+  BITTER_16_FONT_ID
+  BITTER_18_FONT_ID
   UI_10_FONT_ID
   UI_12_FONT_ID
   SMALL_FONT_ID

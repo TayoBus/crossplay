@@ -49,16 +49,16 @@
 #include "activities/ActivityManager.h"
 #include "activities/settings/DualBootUpdateActivity.h"
 #include "activities/settings/SdFirmwareUpdateActivity.h"
+#include "activities/util/QuickActionsActivity.h"
 #include "apps_local/Shelf.h"
 #include "apps_local/live/LiveEngine.h"
 #include "apps_local/powerprobe/PowerProbe.h"
 #include "network/DualBootUpdate.h"
 #include "util/DarkModeSchedule.h"
-#include "util/SupportExport.h"
-#include "util/UiFallbackFont.h"
-#include "activities/util/QuickActionsActivity.h"
 #include "util/PrepareBooksWhileCharging.h"
 #include "util/ShortcutChords.h"
+#include "util/SupportExport.h"
+#include "util/UiFallbackFont.h"
 
 // How long the device sleeps before waking itself, in microseconds. 0 means
 // only the power button ends a sleep, which is how every build has behaved
@@ -138,6 +138,17 @@ EpdFont notosans14ItalicFont(&notosans_14_italic);
 EpdFont notosans14BoldItalicFont(&notosans_14_bolditalic);
 EpdFontFamily notosans14FontFamily(14, &notosans14RegularFont, &notosans14BoldFont, &notosans14ItalicFont,
                                    &notosans14BoldItalicFont);
+// Lexend/Bitter built-ins (CrossInk port); Lexend has no italic, so its
+// italic slots reuse regular/bold.
+EpdFont lexend14RegularFont(&lexend_14_regular);
+EpdFont lexend14BoldFont(&lexend_14_bold);
+EpdFontFamily lexend14FontFamily(14, &lexend14RegularFont, &lexend14BoldFont, &lexend14RegularFont, &lexend14BoldFont);
+EpdFont bitter14RegularFont(&bitter_14_regular);
+EpdFont bitter14BoldFont(&bitter_14_bold);
+EpdFont bitter14ItalicFont(&bitter_14_italic);
+EpdFont bitter14BoldItalicFont(&bitter_14_bolditalic);
+EpdFontFamily bitter14FontFamily(14, &bitter14RegularFont, &bitter14BoldFont, &bitter14ItalicFont,
+                                 &bitter14BoldItalicFont);
 #ifndef OMIT_FONTS
 EpdFont notosans12RegularFont(&notosans_12_regular);
 EpdFont notosans12BoldFont(&notosans_12_bold);
@@ -157,6 +168,33 @@ EpdFont notosans18ItalicFont(&notosans_18_italic);
 EpdFont notosans18BoldItalicFont(&notosans_18_bolditalic);
 EpdFontFamily notosans18FontFamily(18, &notosans18RegularFont, &notosans18BoldFont, &notosans18ItalicFont,
                                    &notosans18BoldItalicFont);
+EpdFont lexend12RegularFont(&lexend_12_regular);
+EpdFont lexend12BoldFont(&lexend_12_bold);
+EpdFontFamily lexend12FontFamily(12, &lexend12RegularFont, &lexend12BoldFont, &lexend12RegularFont, &lexend12BoldFont);
+EpdFont bitter12RegularFont(&bitter_12_regular);
+EpdFont bitter12BoldFont(&bitter_12_bold);
+EpdFont bitter12ItalicFont(&bitter_12_italic);
+EpdFont bitter12BoldItalicFont(&bitter_12_bolditalic);
+EpdFontFamily bitter12FontFamily(12, &bitter12RegularFont, &bitter12BoldFont, &bitter12ItalicFont,
+                                 &bitter12BoldItalicFont);
+EpdFont lexend16RegularFont(&lexend_16_regular);
+EpdFont lexend16BoldFont(&lexend_16_bold);
+EpdFontFamily lexend16FontFamily(16, &lexend16RegularFont, &lexend16BoldFont, &lexend16RegularFont, &lexend16BoldFont);
+EpdFont bitter16RegularFont(&bitter_16_regular);
+EpdFont bitter16BoldFont(&bitter_16_bold);
+EpdFont bitter16ItalicFont(&bitter_16_italic);
+EpdFont bitter16BoldItalicFont(&bitter_16_bolditalic);
+EpdFontFamily bitter16FontFamily(16, &bitter16RegularFont, &bitter16BoldFont, &bitter16ItalicFont,
+                                 &bitter16BoldItalicFont);
+EpdFont lexend18RegularFont(&lexend_18_regular);
+EpdFont lexend18BoldFont(&lexend_18_bold);
+EpdFontFamily lexend18FontFamily(18, &lexend18RegularFont, &lexend18BoldFont, &lexend18RegularFont, &lexend18BoldFont);
+EpdFont bitter18RegularFont(&bitter_18_regular);
+EpdFont bitter18BoldFont(&bitter_18_bold);
+EpdFont bitter18ItalicFont(&bitter_18_italic);
+EpdFont bitter18BoldItalicFont(&bitter_18_bolditalic);
+EpdFontFamily bitter18FontFamily(18, &bitter18RegularFont, &bitter18BoldFont, &bitter18ItalicFont,
+                                 &bitter18BoldItalicFont);
 
 #endif  // OMIT_FONTS
 
@@ -759,10 +797,18 @@ void setupDisplayAndFonts(bool seamless = false) {
   fontCacheManager.setFontDecompressor(&fontDecompressor);
   renderer.setFontCacheManager(&fontCacheManager);
   renderer.insertFont(NOTOSANS_14_FONT_ID, notosans14FontFamily);
+  renderer.insertFont(LEXEND_14_FONT_ID, lexend14FontFamily);
+  renderer.insertFont(BITTER_14_FONT_ID, bitter14FontFamily);
 #ifndef OMIT_FONTS
   renderer.insertFont(NOTOSANS_12_FONT_ID, notosans12FontFamily);
   renderer.insertFont(NOTOSANS_16_FONT_ID, notosans16FontFamily);
   renderer.insertFont(NOTOSANS_18_FONT_ID, notosans18FontFamily);
+  renderer.insertFont(LEXEND_12_FONT_ID, lexend12FontFamily);
+  renderer.insertFont(LEXEND_16_FONT_ID, lexend16FontFamily);
+  renderer.insertFont(LEXEND_18_FONT_ID, lexend18FontFamily);
+  renderer.insertFont(BITTER_12_FONT_ID, bitter12FontFamily);
+  renderer.insertFont(BITTER_16_FONT_ID, bitter16FontFamily);
+  renderer.insertFont(BITTER_18_FONT_ID, bitter18FontFamily);
 #endif  // OMIT_FONTS
   renderer.insertFont(UI_10_FONT_ID, ui10FontFamily);
   renderer.insertFont(UI_12_FONT_ID, ui12FontFamily);

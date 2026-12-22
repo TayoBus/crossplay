@@ -25,10 +25,16 @@ namespace {
 // Tab labels for Font | Size | Layout | Style.
 constexpr StrId TAB_NAME_IDS[] = {StrId::STR_FONT, StrId::STR_SIZE, StrId::STR_LAYOUT, StrId::STR_STYLE};
 
-constexpr StrId LAYOUT_ROW_NAME_IDS[] = {
-    StrId::STR_LINE_SPACING,          StrId::STR_WORD_SPACING, StrId::STR_CHARACTER_SPACING, StrId::STR_EXTRA_SPACING,
-    StrId::STR_PARAGRAPH_INDENTATION, StrId::STR_ALIGNMENT,    StrId::STR_SCREEN_MARGIN_VERTICAL,
-    StrId::STR_SCREEN_MARGIN_HORIZONTAL, StrId::STR_RULED_LINES, StrId::STR_TEXT_DARKNESS};
+constexpr StrId LAYOUT_ROW_NAME_IDS[] = {StrId::STR_LINE_SPACING,
+                                         StrId::STR_WORD_SPACING,
+                                         StrId::STR_CHARACTER_SPACING,
+                                         StrId::STR_EXTRA_SPACING,
+                                         StrId::STR_PARAGRAPH_INDENTATION,
+                                         StrId::STR_ALIGNMENT,
+                                         StrId::STR_SCREEN_MARGIN_VERTICAL,
+                                         StrId::STR_SCREEN_MARGIN_HORIZONTAL,
+                                         StrId::STR_RULED_LINES,
+                                         StrId::STR_TEXT_DARKNESS};
 constexpr StrId STYLE_ROW_NAME_IDS[] = {StrId::STR_FOCUS_READING,
                                         StrId::STR_HYPHENATION_NO_PREVIEW,
                                         StrId::STR_EMBEDDED_STYLE_NO_PREVIEW,
@@ -87,6 +93,8 @@ void TextSettingsActivity::onEnter() {
   fonts_.clear();
   fonts_.reserve(CrossPointSettings::BUILTIN_FONT_COUNT + (registry_ ? registry_->getFamilyCount() : 0));
   fonts_.push_back({I18N.get(StrId::STR_NOTO_SANS), true, static_cast<uint8_t>(CrossPointSettings::NOTOSANS)});
+  fonts_.push_back({I18N.get(StrId::STR_LEXEND), true, static_cast<uint8_t>(CrossPointSettings::LEXEND)});
+  fonts_.push_back({I18N.get(StrId::STR_BITTER), true, static_cast<uint8_t>(CrossPointSettings::BITTER)});
   if (registry_) {
     const auto& families = registry_->getFamilies();
     for (int i = 0; i < static_cast<int>(families.size()); i++) {

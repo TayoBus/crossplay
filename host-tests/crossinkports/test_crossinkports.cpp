@@ -156,6 +156,28 @@ int main() {
     assert(breaks("air") == "air");
   }
 
+  // Edge gestures: vertical edge swipes only.
+  assert(edgeGestureClassify(10, 600, 20, 300, 800, 1000) == 1);   // left-up
+  assert(edgeGestureClassify(10, 300, 20, 600, 800, 1000) == 2);   // left-down
+  assert(edgeGestureClassify(790, 600, 780, 300, 800, 1000) == 3); // right-up
+  assert(edgeGestureClassify(790, 300, 780, 600, 800, 1000) == 4); // right-down
+  assert(edgeGestureClassify(400, 600, 400, 300, 800, 1000) == 0); // mid-screen
+  assert(edgeGestureClassify(10, 500, 300, 450, 800, 1000) == 0);  // horizontal (Back/page)
+  assert(edgeGestureClassify(10, 500, 15, 470, 800, 1000) == 0);   // too short
+  // Font size stepping clamps at the ends.
+  {
+    const uint8_t sizes[] = {12, 14, 16, 18};
+    assert(fontSizeStep(sizes, 4, 14, 1) == 16);
+    assert(fontSizeStep(sizes, 4, 14, -1) == 12);
+    assert(fontSizeStep(sizes, 4, 18, 1) == 18);
+    assert(fontSizeStep(sizes, 4, 12, -1) == 12);
+    assert(fontSizeStep(sizes, 4, 15, 1) == 16);
+    assert(fontSizeStep(sizes, 4, 15, -1) == 14);
+  }
+  assert(pinchStepDirection(1.3f) == 1);
+  assert(pinchStepDirection(0.7f) == -1);
+  assert(pinchStepDirection(1.05f) == 0);
+
   std::printf("crossinkports: all ok\n");
   return 0;
 }

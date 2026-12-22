@@ -199,6 +199,41 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
                            {StrId::STR_TAP_AND_SWIPE, StrId::STR_TAP_ONLY, StrId::STR_SWIPE_ONLY,
                             StrId::STR_INVERTED_TAP, StrId::STR_DISABLED},
                            "previousPageGesture", StrId::STR_CAT_CONTROLS));
+    // Touch gestures (CrossInk port), default off/None.
+    emit(SettingInfo::Toggle(StrId::STR_PINCH_FONT_RESIZE, &CrossPointSettings::pinchFontResize,
+                             "pinchFontResize", StrId::STR_CAT_CONTROLS));
+    emit(SettingInfo::Enum(StrId::STR_TWO_FINGER_SWIPE_UP, &CrossPointSettings::twoFingerSwipeUp,
+                           {StrId::STR_NONE_OPT, StrId::STR_NEXT_CHAPTER, StrId::STR_PREV_CHAPTER, StrId::STR_FONT_SIZE_UP,
+                           StrId::STR_FONT_SIZE_DOWN, StrId::STR_BOOKMARK_OPTION, StrId::STR_READER_MENU,
+                           StrId::STR_HOME_SHORTCUT}, "twoFingerSwipeUp", StrId::STR_CAT_CONTROLS));
+    emit(SettingInfo::Enum(StrId::STR_TWO_FINGER_SWIPE_DOWN, &CrossPointSettings::twoFingerSwipeDown,
+                           {StrId::STR_NONE_OPT, StrId::STR_NEXT_CHAPTER, StrId::STR_PREV_CHAPTER, StrId::STR_FONT_SIZE_UP,
+                           StrId::STR_FONT_SIZE_DOWN, StrId::STR_BOOKMARK_OPTION, StrId::STR_READER_MENU,
+                           StrId::STR_HOME_SHORTCUT}, "twoFingerSwipeDown", StrId::STR_CAT_CONTROLS));
+    emit(SettingInfo::Enum(StrId::STR_TWO_FINGER_SWIPE_LEFT, &CrossPointSettings::twoFingerSwipeLeft,
+                           {StrId::STR_NONE_OPT, StrId::STR_NEXT_CHAPTER, StrId::STR_PREV_CHAPTER, StrId::STR_FONT_SIZE_UP,
+                           StrId::STR_FONT_SIZE_DOWN, StrId::STR_BOOKMARK_OPTION, StrId::STR_READER_MENU,
+                           StrId::STR_HOME_SHORTCUT}, "twoFingerSwipeLeft", StrId::STR_CAT_CONTROLS));
+    emit(SettingInfo::Enum(StrId::STR_TWO_FINGER_SWIPE_RIGHT, &CrossPointSettings::twoFingerSwipeRight,
+                           {StrId::STR_NONE_OPT, StrId::STR_NEXT_CHAPTER, StrId::STR_PREV_CHAPTER, StrId::STR_FONT_SIZE_UP,
+                           StrId::STR_FONT_SIZE_DOWN, StrId::STR_BOOKMARK_OPTION, StrId::STR_READER_MENU,
+                           StrId::STR_HOME_SHORTCUT}, "twoFingerSwipeRight", StrId::STR_CAT_CONTROLS));
+    emit(SettingInfo::Enum(StrId::STR_EDGE_GESTURE_LEFT_UP, &CrossPointSettings::edgeGestureLeftUp,
+                           {StrId::STR_NONE_OPT, StrId::STR_NEXT_CHAPTER, StrId::STR_PREV_CHAPTER, StrId::STR_FONT_SIZE_UP,
+                           StrId::STR_FONT_SIZE_DOWN, StrId::STR_BOOKMARK_OPTION, StrId::STR_READER_MENU,
+                           StrId::STR_HOME_SHORTCUT}, "edgeGestureLeftUp", StrId::STR_CAT_CONTROLS));
+    emit(SettingInfo::Enum(StrId::STR_EDGE_GESTURE_LEFT_DOWN, &CrossPointSettings::edgeGestureLeftDown,
+                           {StrId::STR_NONE_OPT, StrId::STR_NEXT_CHAPTER, StrId::STR_PREV_CHAPTER, StrId::STR_FONT_SIZE_UP,
+                           StrId::STR_FONT_SIZE_DOWN, StrId::STR_BOOKMARK_OPTION, StrId::STR_READER_MENU,
+                           StrId::STR_HOME_SHORTCUT}, "edgeGestureLeftDown", StrId::STR_CAT_CONTROLS));
+    emit(SettingInfo::Enum(StrId::STR_EDGE_GESTURE_RIGHT_UP, &CrossPointSettings::edgeGestureRightUp,
+                           {StrId::STR_NONE_OPT, StrId::STR_NEXT_CHAPTER, StrId::STR_PREV_CHAPTER, StrId::STR_FONT_SIZE_UP,
+                           StrId::STR_FONT_SIZE_DOWN, StrId::STR_BOOKMARK_OPTION, StrId::STR_READER_MENU,
+                           StrId::STR_HOME_SHORTCUT}, "edgeGestureRightUp", StrId::STR_CAT_CONTROLS));
+    emit(SettingInfo::Enum(StrId::STR_EDGE_GESTURE_RIGHT_DOWN, &CrossPointSettings::edgeGestureRightDown,
+                           {StrId::STR_NONE_OPT, StrId::STR_NEXT_CHAPTER, StrId::STR_PREV_CHAPTER, StrId::STR_FONT_SIZE_UP,
+                           StrId::STR_FONT_SIZE_DOWN, StrId::STR_BOOKMARK_OPTION, StrId::STR_READER_MENU,
+                           StrId::STR_HOME_SHORTCUT}, "edgeGestureRightDown", StrId::STR_CAT_CONTROLS));
   }
   // The reader-menu gesture choice only makes sense where the menu stays
   // reachable without the tap and the bottom edge is free (the capacitive

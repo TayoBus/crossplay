@@ -306,4 +306,50 @@ inline bool publisherFontExtensionOk(const std::string& href) {
   return ends(".ttf") || ends(".otf");
 }
 
+
+// --- Touch gestures -----------------------------------------------------
+// Edge gesture: a mostly-vertical swipe starting in the left/right edge
+// band. Returns 0 none, 1 left-up, 2 left-down, 3 right-up, 4 right-down
+// (up = finger moves up). Horizontal-dominant swipes stay page turns /
+// the existing left-edge Back gesture.
+inline int edgeGestureClassify(int sx, int sy, int ex, int ey, int screenWidth, int screenHeight) {
+  if (screenWidth <= 0 || screenHeight <= 0) return 0;
+  const int dx = ex - sx;
+  const int dy = ey - sy;
+  const int adx = dx < 0 ? -dx : dx;
+  const int ady = dy < 0 ? -dy : dy;
+  const int edgeBand = screenWidth / 12 > 24 ? screenWidth / 12 : 24;
+  const int minTravel = screenHeight / 10 > 40 ? screenHeight / 10 : 40;
+  if (ady < minTravel || ady < adx * 2) return 0;
+  const bool up = dy < 0;
+  if (sx <= edgeBand) return up ? 1 : 2;
+  if (sx >= screenWidth - edgeBand) return up ? 3 : 4;
+  return 0;
+}
+
+// One font-size step within the selectable sizes (ascending), clamped
+// at both ends; a size between entries steps to the next entry in the
+// step direction.
+inline uint8_t fontSizeStep(const uint8_t* sizes, int count, uint8_t current, int direction) {
+  if (count <= 0) return current;
+  if (direction > 0) {
+    for (int i = 0; i < count; i++) {
+      if (sizes[i] > current) return sizes[i];
+    }
+    return sizes[count - 1];
+  }
+  for (int i = count - 1; i >= 0; i--) {
+    if (sizes[i] < current) return sizes[i];
+  }
+  return sizes[0];
+}
+
+// Pinch scale -> step direction: spread grows, pinch shrinks, small
+// movements are noise. One step per completed pinch.
+inline int pinchStepDirection(float scale) {
+  if (scale >= 1.15f) return 1;
+  if (scale <= 0.87f) return -1;
+  return 0;
+}
+
 }  // namespace crossinkport

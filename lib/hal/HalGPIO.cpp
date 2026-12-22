@@ -285,6 +285,21 @@ bool HalGPIO::wasSwipe(float& nxStart, float& nyStart, float& nxEnd, float& nyEn
   return inputMgr.wasSwipe(nxStart, nyStart, nxEnd, nyEnd);
 }
 
+bool HalGPIO::supportsMultiTouch() const { return inputMgr.supportsMultiTouch(); }
+
+bool HalGPIO::popPinch(float& scale) {
+  float nxCenter = 0.0f, nyCenter = 0.0f;
+  unsigned long durationMs = 0;
+  return inputMgr.popMultiTouchPinch(scale, nxCenter, nyCenter, durationMs);
+}
+
+bool HalGPIO::popTwoFingerSwipe(float& nxStart, float& nyStart, float& nxEnd, float& nyEnd) {
+  uint8_t contactCount = 0;
+  unsigned long durationMs = 0;
+  if (!inputMgr.popMultiTouchSwipe(contactCount, nxStart, nyStart, nxEnd, nyEnd, durationMs)) return false;
+  return contactCount == 2;
+}
+
 bool HalGPIO::wasTouchActivity() const {
   DEV_INPUT(devinput::wasTouchActivity())
   return inputMgr.wasTouchActivity();

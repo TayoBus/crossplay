@@ -183,6 +183,12 @@ class MappedInputManager {
   RowTouch colTouch(int& col, int left, int colStep, int colCount, int yStart, int yEnd, int colWidth = 0) const;
 
   SwipeDir wasSwipe(int* startX = nullptr, int* startY = nullptr) const;
+  // Touch gestures (CrossInk port), logical coordinates. Pinch scale 0
+  // = no completed pinch queued. Edge gesture: 0 none, 1 left-up,
+  // 2 left-down, 3 right-up, 4 right-down.
+  float popPinchScale() const;
+  SwipeDir wasTwoFingerSwipe() const;
+  int wasEdgeGesture() const;
   // Back = left-to-right swipe anchored at the left edge. Public so swipe-mode
   // page turns (reader) can exclude it from a plain SwipeDir::Right.
   bool wasBackGesture() const;

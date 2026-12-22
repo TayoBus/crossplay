@@ -772,6 +772,99 @@ void EpubReaderActivity::loop() {
 
   publisher_fonts::reloadIfSizeChanged(renderer);
 
+  // Touch gestures (CrossInk port): pinch resize, two-finger swipe and
+  // edge gestures, each opt-in and honoring the reader touch gates.
+  // Assigned edge gestures win over page-turn swipes; unassigned slots
+  // leave every existing gesture untouched.
+  if (!ReaderUtils::readerTouchDisabled() && SETTINGS.touchReaderControls && mappedInput.hasTouch()) {
+    const auto stepFont = [this](const int direction) {
+      const auto sizes = readerFontPointSizes(&sdFontSystem.registry(), SETTINGS.sdFontFamilyName);
+      const uint8_t next =
+          crossinkport::fontSizeStep(sizes.data(), static_cast<int>(sizes.size()), SETTINGS.fontPointSize, direction);
+      if (next == SETTINGS.fontPointSize) return;
+      SETTINGS.fontPointSize = next;
+      applyReaderTextSettings();
+      requestUpdate();
+    };
+    const auto runGesture = [this, &stepFont](const uint8_t action) {
+      switch (action) {
+        case CrossPointSettings::GESTURE_NEXT_CHAPTER:
+          if (skipPages(1)) requestUpdate();
+          break;
+        case CrossPointSettings::GESTURE_PREV_CHAPTER:
+          if (skipPages(-1)) requestUpdate();
+          break;
+        case CrossPointSettings::GESTURE_FONT_UP:
+          stepFont(1);
+          break;
+        case CrossPointSettings::GESTURE_FONT_DOWN:
+          stepFont(-1);
+          break;
+        case CrossPointSettings::GESTURE_BOOKMARK:
+          addBookmark();
+          break;
+        case CrossPointSettings::GESTURE_READER_MENU:
+          openReaderMenu();
+          break;
+        case CrossPointSettings::GESTURE_HOME:
+          finish();
+          break;
+        default:
+          break;
+      }
+    };
+    if (SETTINGS.pinchFontResize) {
+      const int direction = crossinkport::pinchStepDirection(mappedInput.popPinchScale());
+      if (direction != 0) {
+        stepFont(direction);
+        return;
+      }
+    } else {
+      mappedInput.popPinchScale();  // drain so enabling later starts clean
+    }
+    switch (mappedInput.wasTwoFingerSwipe()) {
+      case MappedInputManager::SwipeDir::Up:
+        if (SETTINGS.twoFingerSwipeUp != CrossPointSettings::GESTURE_NONE) {
+          runGesture(SETTINGS.twoFingerSwipeUp);
+          return;
+        }
+        break;
+      case MappedInputManager::SwipeDir::Down:
+        if (SETTINGS.twoFingerSwipeDown != CrossPointSettings::GESTURE_NONE) {
+          runGesture(SETTINGS.twoFingerSwipeDown);
+          return;
+        }
+        break;
+      case MappedInputManager::SwipeDir::Left:
+        if (SETTINGS.twoFingerSwipeLeft != CrossPointSettings::GESTURE_NONE) {
+          runGesture(SETTINGS.twoFingerSwipeLeft);
+          return;
+        }
+        break;
+      case MappedInputManager::SwipeDir::Right:
+        if (SETTINGS.twoFingerSwipeRight != CrossPointSettings::GESTURE_NONE) {
+          runGesture(SETTINGS.twoFingerSwipeRight);
+          return;
+        }
+        break;
+      default:
+        break;
+    }
+    const uint8_t edgeActions[5] = {CrossPointSettings::GESTURE_NONE, SETTINGS.edgeGestureLeftUp,
+                                    SETTINGS.edgeGestureLeftDown, SETTINGS.edgeGestureRightUp,
+                                    SETTINGS.edgeGestureRightDown};
+    const int edge = mappedInput.wasEdgeGesture();
+    if (edge >= 1 && edge <= 4 && edgeActions[edge] != CrossPointSettings::GESTURE_NONE) {
+      runGesture(edgeActions[edge]);
+      return;
+    }
+  } else if (mappedInput.hasTouch()) {
+    // Drain queued multi-touch gestures while the gates are off, so
+    // enabling them later does not replay a stale pinch/swipe.
+    mappedInput.popPinchScale();
+    mappedInput.wasTwoFingerSwipe();
+  }
+
   // Shortcut chord / Quick Actions reader actions queue here.
   switch (shortcut::takePendingReaderAction()) {
     case CrossPointSettings::SHORTCUT_BOOKMARK:

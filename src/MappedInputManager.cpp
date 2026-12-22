@@ -12,6 +12,7 @@
 #include "CrossPointSettings.h"
 #include "components/HeaderBackTapTarget.h"
 #include "components/UITheme.h"
+#include "util/CrossInkPortCore.h"
 
 namespace fui = freeink::ui;
 
@@ -415,6 +416,40 @@ MappedInputManager::SwipeDir MappedInputManager::wasSwipe(int* startX, int* star
 // Edge classification (which swipe counts as an edge gesture) lives in the
 // SDK; only the MEANING of each edge — back, menu, home, light panel, and the
 // home-key remap — is decided here.
+float MappedInputManager::popPinchScale() const {
+  float scale = 0.0f;
+  return gpio.popPinch(scale) ? scale : 0.0f;
+}
+
+MappedInputManager::SwipeDir MappedInputManager::wasTwoFingerSwipe() const {
+  float nxs = 0.0f, nys = 0.0f, nxe = 0.0f, nye = 0.0f;
+  if (!gpio.popTwoFingerSwipe(nxs, nys, nxe, nye)) return SwipeDir::None;
+  int sx = 0, sy = 0, ex = 0, ey = 0;
+  renderer.tapToLogical(nxs, nys, sx, sy);
+  renderer.tapToLogical(nxe, nye, ex, ey);
+  switch (fui::swipeDirection(sx, sy, ex, ey)) {
+    case fui::SwipeDir::Left:
+      return SwipeDir::Left;
+    case fui::SwipeDir::Right:
+      return SwipeDir::Right;
+    case fui::SwipeDir::Up:
+      return SwipeDir::Up;
+    case fui::SwipeDir::Down:
+      return SwipeDir::Down;
+    default:
+      return SwipeDir::None;
+  }
+}
+
+int MappedInputManager::wasEdgeGesture() const {
+  int sx = 0, sy = 0, ex = 0, ey = 0;
+  if (!decodeSwipe(sx, sy, ex, ey)) return 0;
+  const int gesture = crossinkport::edgeGestureClassify(sx, sy, ex, ey, renderer.getScreenWidth(),
+                                                        renderer.getScreenHeight());
+  if (gesture != 0) rememberTouchHeldTime();
+  return gesture;
+}
+
 bool MappedInputManager::wasEdgeSwipe(const freeink::ui::ScreenEdge edge) const {
   int sx = 0;
   int sy = 0;

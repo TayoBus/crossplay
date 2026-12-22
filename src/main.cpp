@@ -54,7 +54,9 @@
 #include "apps_local/powerprobe/PowerProbe.h"
 #include "network/DualBootUpdate.h"
 #include "util/DarkModeSchedule.h"
+#include "activities/util/QuickActionsActivity.h"
 #include "util/PrepareBooksWhileCharging.h"
+#include "util/ShortcutChords.h"
 
 // How long the device sleeps before waking itself, in microseconds. 0 means
 // only the power button ends a sleep, which is how every build has behaved
@@ -722,6 +724,31 @@ void setupDisplayAndFonts(bool seamless = false) {
   renderer.begin();
   activityManager.begin();
   LOG_DBG("MAIN", "Display initialized");
+
+  // Shortcut chords / Quick Actions / Quick Lock host actions.
+  shortcut::HostActions shortcutHost;
+  shortcutHost.sleep = [] { enterDeepSleep(); };
+  shortcutHost.home = [] { activityManager.goHome(); };
+  shortcutHost.refresh = [] {
+    if (!activityManager.handleForcedRefresh()) {
+      RenderLock lock;
+      renderer.displayBuffer(HalDisplay::HALF_REFRESH);
+    }
+  };
+  shortcutHost.frontlight = [] { toggleFrontlight(); };
+  shortcutHost.openQuickActions = [] {
+    if (auto activity = makeUniqueNoThrow<QuickActionsActivity>(renderer, mappedInputManager)) {
+      activityManager.pushActivity(std::move(activity));
+    } else {
+      LOG_ERR("MAIN", "OOM: QuickActionsActivity");
+    }
+  };
+  shortcutHost.showLockBadge = [] {
+    RenderLock lock;
+    GUI.drawPopup(renderer, tr(STR_QUICK_LOCK));
+  };
+  shortcutHost.requestUpdate = [] { activityManager.requestUpdate(); };
+  shortcut::registerHostActions(shortcutHost);
 
   // Initialize font decompressor for compressed reader fonts
   if (!fontDecompressor.init()) {
@@ -1456,9 +1483,25 @@ void loop() {
                          halTiltSensor.hadActivity() || remoteActed;
   if (userInput) lastInputTime = millis();
   idleDisplayWhileAwake();
-  if (userInput || activityManager.preventAutoSleep()) {
+  // While Quick Locked, button presses are not activity: the auto-sleep
+  // timeout keeps counting and still sleeps the device.
+  if ((userInput && !shortcut::quickLocked()) || activityManager.preventAutoSleep()) {
     lastActivityTime = millis();         // Reset inactivity timer
     powerManager.setPowerSaving(false);  // Restore normal CPU frequency on user activity
+  }
+
+  // Shortcut chords (Power+Up / Up+Down) and Quick Lock run before the
+  // screenshot combo, power sleep and the activity loop. A consumed
+  // frame must not leak its buttons into any of them; while locked the
+  // auto-sleep timeout above is the only thing still running.
+  if (shortcut::handleChords()) {
+    if (gpio.isPressed(HalGPIO::BTN_POWER)) mappedInputManager.resetPowerButtonInput();
+    const unsigned long lockSleepTimeoutMs = SETTINGS.getSleepTimeoutMs();
+    if (shortcut::quickLocked() && lockSleepTimeoutMs > 0 && !devmode::inhibitsSleep() &&
+        millis() - lastActivityTime >= lockSleepTimeoutMs) {
+      enterDeepSleep(true);
+    }
+    return;
   }
 
   static bool screenshotButtonsReleased = true;

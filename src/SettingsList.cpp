@@ -213,6 +213,35 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
                          {StrId::STR_LONG_PRESS_BEHAVIOR_OFF, StrId::STR_LONG_PRESS_BEHAVIOR_SKIP,
                           StrId::STR_LONG_PRESS_BEHAVIOR_ORIENTATION},
                          "longPressButtonBehavior", StrId::STR_CAT_CONTROLS));
+  // Shortcut chords + Quick Actions slots (CrossInk port), default off.
+  emit(SettingInfo::Enum(StrId::STR_POWER_UP_CHORD, &CrossPointSettings::powerUpChordAction,
+                         {StrId::STR_NONE_OPT, StrId::STR_QUICK_LOCK, StrId::STR_QUICK_ACTIONS, StrId::STR_READER_MENU,
+                           StrId::STR_BOOKMARK_OPTION, StrId::STR_FORCE_REFRESH, StrId::STR_FRONTLIGHT,
+                           StrId::STR_NIGHT_MODE, StrId::STR_HOME_SHORTCUT, StrId::STR_SLEEP}, "powerUpChordAction", StrId::STR_CAT_CONTROLS));
+  emit(SettingInfo::Enum(StrId::STR_UP_DOWN_CHORD, &CrossPointSettings::upDownChordAction,
+                         {StrId::STR_NONE_OPT, StrId::STR_QUICK_LOCK, StrId::STR_QUICK_ACTIONS, StrId::STR_READER_MENU,
+                           StrId::STR_BOOKMARK_OPTION, StrId::STR_FORCE_REFRESH, StrId::STR_FRONTLIGHT,
+                           StrId::STR_NIGHT_MODE, StrId::STR_HOME_SHORTCUT, StrId::STR_SLEEP}, "upDownChordAction", StrId::STR_CAT_CONTROLS));
+  emit(SettingInfo::Enum(StrId::STR_QUICK_ACTION_1, &CrossPointSettings::quickAction1,
+                         {StrId::STR_NONE_OPT, StrId::STR_QUICK_LOCK, StrId::STR_QUICK_ACTIONS, StrId::STR_READER_MENU,
+                           StrId::STR_BOOKMARK_OPTION, StrId::STR_FORCE_REFRESH, StrId::STR_FRONTLIGHT,
+                           StrId::STR_NIGHT_MODE, StrId::STR_HOME_SHORTCUT, StrId::STR_SLEEP}, "quickAction1", StrId::STR_CAT_CONTROLS));
+  emit(SettingInfo::Enum(StrId::STR_QUICK_ACTION_2, &CrossPointSettings::quickAction2,
+                         {StrId::STR_NONE_OPT, StrId::STR_QUICK_LOCK, StrId::STR_QUICK_ACTIONS, StrId::STR_READER_MENU,
+                           StrId::STR_BOOKMARK_OPTION, StrId::STR_FORCE_REFRESH, StrId::STR_FRONTLIGHT,
+                           StrId::STR_NIGHT_MODE, StrId::STR_HOME_SHORTCUT, StrId::STR_SLEEP}, "quickAction2", StrId::STR_CAT_CONTROLS));
+  emit(SettingInfo::Enum(StrId::STR_QUICK_ACTION_3, &CrossPointSettings::quickAction3,
+                         {StrId::STR_NONE_OPT, StrId::STR_QUICK_LOCK, StrId::STR_QUICK_ACTIONS, StrId::STR_READER_MENU,
+                           StrId::STR_BOOKMARK_OPTION, StrId::STR_FORCE_REFRESH, StrId::STR_FRONTLIGHT,
+                           StrId::STR_NIGHT_MODE, StrId::STR_HOME_SHORTCUT, StrId::STR_SLEEP}, "quickAction3", StrId::STR_CAT_CONTROLS));
+  emit(SettingInfo::Enum(StrId::STR_QUICK_ACTION_4, &CrossPointSettings::quickAction4,
+                         {StrId::STR_NONE_OPT, StrId::STR_QUICK_LOCK, StrId::STR_QUICK_ACTIONS, StrId::STR_READER_MENU,
+                           StrId::STR_BOOKMARK_OPTION, StrId::STR_FORCE_REFRESH, StrId::STR_FRONTLIGHT,
+                           StrId::STR_NIGHT_MODE, StrId::STR_HOME_SHORTCUT, StrId::STR_SLEEP}, "quickAction4", StrId::STR_CAT_CONTROLS));
+  emit(SettingInfo::Enum(StrId::STR_QUICK_ACTION_5, &CrossPointSettings::quickAction5,
+                         {StrId::STR_NONE_OPT, StrId::STR_QUICK_LOCK, StrId::STR_QUICK_ACTIONS, StrId::STR_READER_MENU,
+                           StrId::STR_BOOKMARK_OPTION, StrId::STR_FORCE_REFRESH, StrId::STR_FRONTLIGHT,
+                           StrId::STR_NIGHT_MODE, StrId::STR_HOME_SHORTCUT, StrId::STR_SLEEP}, "quickAction5", StrId::STR_CAT_CONTROLS));
   emit(buildLongPressMenuSetting());
   if (CrossPointSettings::hasPowerDoubleClick()) emit(buildDoublePowerButtonSetting());
   emit(buildShortPowerButtonSetting());

@@ -536,6 +536,30 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // changed while a book is open are saved for that book only. Default
   // off; see util/PerBookReaderSettings.h.
   uint8_t perBookReaderSettings = 0;
+  // Shortcut chords + Quick Actions + Quick Lock (CrossInk port).
+  // Persisted by index: append only. Both chords default to None (off).
+  enum SHORTCUT_ACTION {
+    SHORTCUT_NONE = 0,
+    SHORTCUT_QUICK_LOCK = 1,
+    SHORTCUT_QUICK_ACTIONS = 2,
+    SHORTCUT_READER_MENU = 3,
+    SHORTCUT_BOOKMARK = 4,
+    SHORTCUT_REFRESH = 5,
+    SHORTCUT_FRONTLIGHT = 6,
+    SHORTCUT_NIGHT_MODE = 7,
+    SHORTCUT_HOME = 8,
+    SHORTCUT_SLEEP = 9,
+    SHORTCUT_ACTION_COUNT
+  };
+  uint8_t powerUpChordAction = SHORTCUT_NONE;
+  uint8_t upDownChordAction = SHORTCUT_NONE;
+  // The five Quick Actions menu slots. Defaults are inert until a chord
+  // is assigned to open the menu.
+  uint8_t quickAction1 = SHORTCUT_BOOKMARK;
+  uint8_t quickAction2 = SHORTCUT_READER_MENU;
+  uint8_t quickAction3 = SHORTCUT_NIGHT_MODE;
+  uint8_t quickAction4 = SHORTCUT_FRONTLIGHT;
+  uint8_t quickAction5 = SHORTCUT_REFRESH;
 
   static constexpr uint8_t MIN_SLEEP_TIMEOUT_MINUTES = 1;
   static constexpr uint8_t SLEEP_TIMEOUT_NEVER_MINUTES = 31;

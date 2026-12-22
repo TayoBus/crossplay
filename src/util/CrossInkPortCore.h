@@ -124,4 +124,30 @@ inline uint32_t perBookOverrideMask(const uint8_t* globalValues, const uint8_t* 
   return mask;
 }
 
+// --- Shortcut chords ----------------------------------------------------
+// A chord fires once when both buttons are down, then stays latched
+// until both are released: holding Power+Up must not toggle Quick Lock
+// repeatedly, and releasing one button must not re-arm it.
+struct ChordLatch {
+  bool armed = true;
+  // Returns true on the firing frame. `anyHeld` is either button down.
+  bool update(bool bothPressed, bool anyHeld) {
+    if (!anyHeld) {
+      armed = true;
+      return false;
+    }
+    if (bothPressed && armed) {
+      armed = false;
+      return true;
+    }
+    return false;
+  }
+};
+
+// Quick Lock: while locked, only the chord that locked may unlock;
+// every other input (including the other chord) is ignored.
+inline bool quickLockUnlocks(bool locked, int lockedByChord, int firedChord) {
+  return locked && firedChord == lockedByChord;
+}
+
 }  // namespace crossinkport

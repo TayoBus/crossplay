@@ -87,6 +87,22 @@ int main() {
     assert(perBookOverrideMask(global, changed, 0) == 0);
   }
 
+  // Chord latch: fires once, re-arms only after both buttons release.
+  {
+    ChordLatch latch;
+    assert(!latch.update(false, true));   // one button down
+    assert(latch.update(true, true));     // chord fires
+    assert(!latch.update(true, true));    // held: no repeat
+    assert(!latch.update(false, true));   // one released: still latched
+    assert(!latch.update(true, true));    // re-pressed before full release
+    assert(!latch.update(false, false));  // both released: re-arm
+    assert(latch.update(true, true));
+  }
+  // Quick Lock unlocks only via the chord that locked it.
+  assert(quickLockUnlocks(true, 0, 0));
+  assert(!quickLockUnlocks(true, 0, 1));
+  assert(!quickLockUnlocks(false, 0, 0));
+
   std::printf("crossinkports: all ok\n");
   return 0;
 }

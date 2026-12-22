@@ -60,6 +60,7 @@
 #include "fontIds.h"
 #include "util/CrossInkPortCore.h"
 #include "util/PerBookReaderSettings.h"
+#include "util/ShortcutChords.h"
 #include "util/BookmarkUtil.h"
 #include "util/ButtonNavigator.h"
 #include "util/ScreenshotUtil.h"
@@ -764,6 +765,18 @@ void EpubReaderActivity::loop() {
   }
 
   rememberBookOnceRendered();
+
+  // Shortcut chord / Quick Actions reader actions queue here.
+  switch (shortcut::takePendingReaderAction()) {
+    case CrossPointSettings::SHORTCUT_BOOKMARK:
+      addBookmark();
+      return;
+    case CrossPointSettings::SHORTCUT_READER_MENU:
+      openReaderMenu();
+      return;
+    default:
+      break;
+  }
 
   // The radio stopped for a chapter build: once the render task has let go of the lock, that page
   // is on screen; once the build tick below has finished the chapter, no parser is left alive and

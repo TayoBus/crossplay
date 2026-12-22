@@ -263,12 +263,12 @@ void ReaderActivity::render(RenderLock&&) {
     renderer.displayBuffer();
     onEndOfBookRendered();
     markPageRendered();
-    readerSession.onRenderComplete(millis(), trustedtime::trustedNow(), getProgressBasisPoints());
+    readerSession.onRenderComplete(millis(), trustedtime::trustedNow(), getProgressBasisPoints(), 0);
     return;
   }
 
   renderBook();
-  readerSession.onRenderComplete(millis(), trustedtime::trustedNow(), getProgressBasisPoints());
+  readerSession.onRenderComplete(millis(), trustedtime::trustedNow(), getProgressBasisPoints(), currentPageWords());
 }
 
 bool ReaderActivity::handleForcedRefresh() {

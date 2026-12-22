@@ -144,8 +144,12 @@ void drawDashboardStats(const GfxRenderer& renderer, const Rect& bounds, const r
   }
   drawStatsRow(renderer, bounds, rowY(row++), value, tr(STR_STATS_DAILY_AVG_LBL), black);
 
-  snprintf(value, sizeof(value), "%lu", static_cast<unsigned long>(stats.bookSessions));
-  drawStatsRow(renderer, bounds, rowY(row++), value, tr(STR_STATS_SESSIONS_LBL), black);
+  if (stats.bookWpm > 0) {
+    snprintf(value, sizeof(value), "%lu", static_cast<unsigned long>(stats.bookWpm));
+  } else {
+    snprintf(value, sizeof(value), "-");
+  }
+  drawStatsRow(renderer, bounds, rowY(row++), value, tr(STR_STATS_WPM_LBL), black);
 
   if (finished) {
     formatShortDate(stats.bookFinishedDay, value, sizeof(value));

@@ -21,6 +21,7 @@ class Tally;
 
 constexpr const char* kSessionsPath = "/.crosspoint/reading-sessions.dat";
 constexpr const char* kFinishedPath = "/.crosspoint/reading-finished.dat";
+constexpr const char* kSpeedPath = "/.crosspoint/reading-speed.dat";
 
 // Writes the session if the reader counted it (ReaderSession::isEmitWorthy:
 // ten seconds of reading against a trusted clock), and a finished record the
@@ -44,6 +45,7 @@ struct HomeStats {
   bool hasBook = false;
   uint32_t bookSeconds = 0;
   uint32_t bookSessions = 0;
+  uint32_t bookWpm = 0;  // 0 until enough eligible pages (see ReadingStatsCore)
   int progressPercent = -1;
   int32_t bookStartDay = 0;
   int32_t bookFinishedDay = 0;

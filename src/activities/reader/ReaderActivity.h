@@ -46,6 +46,9 @@ class ReaderActivity : public Activity {
   // EpubReaderActivity overrides getProgressBasisPoints() and falls back to it.
   int getProgressPercent() const { return getScreenshotInfo().progressPercent; }
   virtual int getProgressBasisPoints() const { return getProgressPercent() * 100; }
+  // Words on the page just rendered, for reading speed; 0 where the format
+  // has no word layout to count (XTC).
+  virtual uint32_t currentPageWords() const { return 0; }
 
   virtual bool handleFormatInput() { return false; }
   virtual bool pageTurn(bool isForward) = 0;

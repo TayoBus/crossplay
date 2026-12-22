@@ -135,6 +135,29 @@ void recordSession(const std::string& bookPath, const std::string& title, const 
             static_cast<unsigned long>(session.durationSeconds()), endPercent);
   }
 
+  // Reading speed needs no clock, so it is kept even when the session itself
+  // was too short or undated to record.
+  if (session.speedSamples() > 0) {
+    Speed speed;
+    speed.book = book;
+    speed.words = session.speedWords();
+    speed.seconds = session.speedSeconds();
+    speed.samples = session.speedSamples();
+    uint8_t speedBytes[kSpeedSize];
+    encode(speed, speedBytes);
+    HalFile speedFile;
+    if (Storage.openFileForAppend(kTag, kSpeedPath, speedFile)) {
+      HalByteFile bytes(speedFile);
+      if (appendRecord(bytes, speedBytes, kSpeedSize)) {
+        LOG_INF(kTag, "speed words=%lu secs=%lu samples=%u wpm=%lu book=%08lx",
+                static_cast<unsigned long>(speed.words), static_cast<unsigned long>(speed.seconds),
+                static_cast<unsigned>(speed.samples),
+                static_cast<unsigned long>(wordsPerMinute(speed.words, speed.seconds, speed.samples)),
+                static_cast<unsigned long>(book));
+      }
+    }
+  }
+
   if (reachedEnd) recordFinished(book, bookPath, title);
 }
 
@@ -210,6 +233,30 @@ HomeStats loadHomeStats(const std::string& bookPath) {
           }
         },
         &finishedCtx);
+  }
+
+  if (book != 0 && Storage.exists(kSpeedPath)) {
+    HalFile speedFile;
+    if (Storage.openFileForRead(kTag, kSpeedPath, speedFile)) {
+      struct SpeedCtx {
+        uint32_t book;
+        uint32_t words = 0;
+        uint32_t seconds = 0;
+        uint32_t samples = 0;
+      } speedCtx{book};
+      HalByteFile bytes(speedFile);
+      scanSpeed(
+          bytes,
+          [](const Speed& speed, void* context) {
+            auto& ctx = *static_cast<SpeedCtx*>(context);
+            if (speed.book != ctx.book) return;
+            ctx.words += speed.words;
+            ctx.seconds += speed.seconds;
+            ctx.samples += speed.samples;
+          },
+          &speedCtx);
+      stats.bookWpm = wordsPerMinute(speedCtx.words, speedCtx.seconds, speedCtx.samples);
+    }
   }
 
   if (stats.todayValid) {

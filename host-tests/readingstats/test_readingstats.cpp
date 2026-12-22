@@ -306,6 +306,33 @@ void testRecordFormat() {
     if (decode(bad, ignored)) bigRefused = false;
   }
   CHECK(bigRefused);
+
+  // Reading speed records round-trip and refuse tampering like the others.
+  Speed speed;
+  speed.book = 0xDEADBEEF;
+  speed.words = 4200;
+  speed.seconds = 1260;
+  speed.samples = 14;
+  uint8_t speedRecord[kSpeedSize];
+  encode(speed, speedRecord);
+  Speed speedBack;
+  CHECK(decode(speedRecord, speedBack));
+  CHECK(speedBack.book == speed.book && speedBack.words == speed.words && speedBack.seconds == speed.seconds &&
+        speedBack.samples == speed.samples);
+  bool speedRefused = true;
+  for (size_t i = 0; i < kSpeedSize; ++i) {
+    uint8_t bad[kSpeedSize];
+    std::memcpy(bad, speedRecord, sizeof(bad));
+    bad[i] ^= 0x10;
+    Speed ignored;
+    if (decode(bad, ignored)) speedRefused = false;
+  }
+  CHECK(speedRefused);
+  // 4200 words in 21 minutes is 200 wpm; below the sample/word floor, no number.
+  CHECK(wordsPerMinute(4200, 1260, 14) == 200);
+  CHECK(wordsPerMinute(4200, 1260, 2) == 0);
+  CHECK(wordsPerMinute(299, 90, 3) == 0);
+  CHECK(wordsPerMinute(300, 0, 3) == 0);
 }
 
 // The rule the card depends on: damage costs what was damaged and nothing

@@ -870,7 +870,8 @@ void BaseTheme::fillPopupProgress(const GfxRenderer& renderer, const Rect& layou
 
 void BaseTheme::drawStatusBar(GfxRenderer& renderer, const float bookProgress, const int currentPage,
                               const int pageCount, std::string title, const int paddingBottom, const int textYOffset,
-                              const bool fillMargin, const bool isPageBookmarked, const bool pageCountEstimated) {
+                              const bool fillMargin, const bool isPageBookmarked, const bool pageCountEstimated,
+                              const uint32_t readingWpm) {
   auto metrics = UITheme::getInstance().getMetrics();
   int orientedMarginTop, orientedMarginRight, orientedMarginBottom, orientedMarginLeft;
   renderer.getOrientedViewableTRBL(&orientedMarginTop, &orientedMarginRight, &orientedMarginBottom,
@@ -921,6 +922,17 @@ void BaseTheme::drawStatusBar(GfxRenderer& renderer, const float bookProgress, c
     renderer.drawText(SMALL_FONT_ID, progressX + estimateWidth + estimateSpacing, textY, progressStr);
 
     rightClusterWidth += estimateWidth + estimateSpacing + progressTextWidth;
+  }
+
+  // Reading speed, left of the progress cluster (CrossInk port). 0 = not
+  // enough eligible pages yet, or the setting is off; draw nothing then.
+  if (readingWpm > 0) {
+    char wpmStr[24];
+    snprintf(wpmStr, sizeof(wpmStr), "%lu wpm", static_cast<unsigned long>(readingWpm));
+    const int wpmWidth = renderer.getTextWidth(SMALL_FONT_ID, wpmStr);
+    const int gap = rightClusterWidth > 0 ? 10 : 0;
+    renderer.drawText(SMALL_FONT_ID, rightClusterX - rightClusterWidth - gap - wpmWidth, textY, wpmStr);
+    rightClusterWidth += gap + wpmWidth;
   }
 
   // Draw Progress Bar

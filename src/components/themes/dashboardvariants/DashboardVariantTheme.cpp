@@ -181,9 +181,13 @@ void drawStats(const GfxRenderer& r, Rect c, const RecentBook& book, bool invert
   const int tileH = std::max(0, (c.y + c.height - y - tileGap) / 2);
   if (tileH < 48) return;
   drawTile(r, Rect{c.x, y, tileW, tileH}, v.reading, tr(STR_STATS_TIME_LBL), black);
-  char sessions[16];
-  snprintf(sessions, sizeof(sessions), "%lu", static_cast<unsigned long>(stats.bookSessions));
-  drawTile(r, Rect{c.x + tileW + tileGap, y, tileW, tileH}, sessions, tr(STR_STATS_SESSIONS_LBL), black);
+  char wpm[16];
+  if (stats.bookWpm > 0) {
+    snprintf(wpm, sizeof(wpm), "%lu", static_cast<unsigned long>(stats.bookWpm));
+  } else {
+    snprintf(wpm, sizeof(wpm), "-");
+  }
+  drawTile(r, Rect{c.x + tileW + tileGap, y, tileW, tileH}, wpm, tr(STR_STATS_WPM_LBL), black);
   drawTile(r, Rect{c.x, y + tileH + tileGap, tileW, tileH}, v.daily, tr(STR_STATS_DAILY_AVG_LBL), black);
   drawTile(r, Rect{c.x + tileW + tileGap, y + tileH + tileGap, tileW, tileH}, v.finished,
            tr(STR_STATS_BOOKS_FINISHED), black);

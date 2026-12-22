@@ -91,6 +91,7 @@ std::string cleanTitle(const char* raw, const char* path);
 
 constexpr size_t kSessionSize = 24;
 constexpr size_t kFinishedSize = 144;  // 12 of header, the title, 2 spare, the CRC
+constexpr size_t kSpeedSize = 20;      // one reading-speed sample run per session
 
 struct Session {
   int32_t day = 0;       // local day it started on, fixed when written
@@ -100,6 +101,18 @@ struct Session {
   uint16_t endBp = 0;    // progress at the end, 0..10000
   bool finished = false;
 };
+
+// Reading speed from one session (CrossInk port): eligible pages' words over
+// their dwell. Kept in its own file so the session record format never moves.
+struct Speed {
+  uint32_t book = 0;
+  uint32_t words = 0;
+  uint32_t seconds = 0;
+  uint16_t samples = 0;
+};
+
+// Words per minute over aggregated totals; 0 until 3 samples / 300 words.
+uint32_t wordsPerMinute(uint32_t words, uint32_t seconds, uint32_t samples);
 
 struct Finished {
   int32_t day = 0;  // local day of the session that reached the end
@@ -138,6 +151,8 @@ void encode(const Session& session, uint8_t out[kSessionSize]);
 bool decode(const uint8_t* in, Session& session);
 void encode(const Finished& finished, uint8_t out[kFinishedSize]);
 bool decode(const uint8_t* in, Finished& finished);
+void encode(const Speed& speed, uint8_t out[kSpeedSize]);
+bool decode(const uint8_t* in, Speed& speed);
 
 // --- Files -------------------------------------------------------------------
 // The two operations the card does, written once against this interface so the
@@ -177,6 +192,8 @@ int scanSessions(ByteFile& file, SessionFn fn, void* context);
 // Every valid finished record, newest first: the file is small, so always all.
 using FinishedFn = void (*)(const Finished& finished, void* context);
 int scanFinished(ByteFile& file, FinishedFn fn, void* context);
+using SpeedFn = void (*)(const Speed& speed, void* context);
+int scanSpeed(ByteFile& file, SpeedFn fn, void* context);
 
 // Has `book` a finished record on or after `fromDay`? So reaching the end of a
 // book twice in one year writes it down once.

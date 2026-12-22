@@ -201,6 +201,7 @@ static_assert(12 + kTitleCapacity + 2 <= kFinishedSize, "the title overruns its 
 
 constexpr uint8_t kSessionMagic = 'R';
 constexpr uint8_t kFinishedMagic = 'F';
+constexpr uint8_t kSpeedMagic = 'W';
 constexpr uint8_t kVersion = 1;
 
 // CRC-16/CCITT-FALSE.
@@ -300,6 +301,33 @@ bool decode(const uint8_t* in, Finished& finished) {
   return std::strlen(finished.title) == in[2];
 }
 
+uint32_t wordsPerMinute(const uint32_t words, const uint32_t seconds, const uint32_t samples) {
+  if (samples < 3 || words < 300 || seconds == 0) return 0;
+  const uint64_t rounded = (static_cast<uint64_t>(words) * 60 + seconds / 2) / seconds;
+  return rounded > 0 ? static_cast<uint32_t>(rounded) : 1;
+}
+
+void encode(const Speed& speed, uint8_t out[kSpeedSize]) {
+  std::memset(out, 0, kSpeedSize);
+  out[0] = kSpeedMagic;
+  out[1] = kVersion;
+  put16(out + 2, speed.samples);
+  put32(out + 4, speed.book);
+  put32(out + 8, speed.words);
+  put32(out + 12, speed.seconds);
+  put16(out + kSpeedSize - 2, crc16(out, kSpeedSize - 2));
+}
+
+bool decode(const uint8_t* in, Speed& speed) {
+  if (in[0] != kSpeedMagic || in[1] != kVersion || in[16] != 0 || in[17] != 0) return false;
+  if (!sealed(in, kSpeedSize)) return false;
+  speed.samples = get16(in + 2);
+  speed.book = get32(in + 4);
+  speed.words = get32(in + 8);
+  speed.seconds = get32(in + 12);
+  return speed.words > 0 && speed.seconds > 0 && speed.samples > 0;
+}
+
 // --- Files -------------------------------------------------------------------
 
 bool appendRecord(ByteFile& file, const uint8_t* record, const size_t recordSize, size_t* tornBytes) {
@@ -365,6 +393,15 @@ int scanFinished(ByteFile& file, const FinishedFn fn, void* context) {
     Finished finished;
     decoded = decode(record, finished);
     if (decoded) fn(finished, context);
+    return true;
+  });
+}
+
+int scanSpeed(ByteFile& file, const SpeedFn fn, void* context) {
+  return scanBackward<kSpeedSize>(file, [fn, context](const uint8_t* record, bool& decoded) {
+    Speed speed;
+    decoded = decode(record, speed);
+    if (decoded) fn(speed, context);
     return true;
   });
 }

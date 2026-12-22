@@ -2010,6 +2010,13 @@ void EpubReaderActivity::renderBook() {
     pageLoadRetryCount = 0;
 
     currentPageVisibleOffset = p->visibleTextOffset;
+    currentPageWordCount = 0;
+    for (const auto& element : p->elements) {
+      if (element->getTag() == TAG_PageLine) {
+        const TextBlock* block = static_cast<const PageLine&>(*element).getBlock();
+        if (block && block->valid()) currentPageWordCount += block->wordCount();
+      }
+    }
     currentPageFootnotes = std::move(p->footnotes);
     currentPageLinks = std::move(p->links);
     currentPageLinkMarginLeft = orientedMarginLeft;
@@ -2571,7 +2578,8 @@ void EpubReaderActivity::renderStatusBar() const {
   }
 
   GUI.drawStatusBar(renderer, bookProgress, currentPage, pageCount, title, 0, textYOffset, true, currentPageBookmarked,
-                    section ? section->isBuilding() : false);
+                    section ? section->isBuilding() : false,
+                    sb.showReadingSpeed ? readerSession.wordsPerMinute() : 0);
 }
 
 // ---------------------------------------------------------------------------

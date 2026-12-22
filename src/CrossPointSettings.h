@@ -367,6 +367,12 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // off, sessions/finished records are not written (existing data and
   // the stats screens are untouched).
   uint8_t readingStatsEnabled = 1;
+  // Screen calibration (CrossInk port): touch offset/scale steps, see
+  // crossinkport::touchCalOffsetPx/ScalePercent. Defaults are identity.
+  uint8_t touchCalOffsetX = 4;
+  uint8_t touchCalOffsetY = 4;
+  uint8_t touchCalScaleX = 2;
+  uint8_t touchCalScaleY = 2;
   // Short power button click behaviour
   uint8_t shortPwrBtn = IGNORE;
   // Power double click (see hasPowerDoubleClick()); Ignore disables the

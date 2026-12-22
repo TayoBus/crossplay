@@ -42,6 +42,8 @@ enum class SettingAction {
   About,
   BackupStats,
   RestoreStats,
+  ScreenCalibration,
+  ResetCalibration,
 };
 
 struct SettingInfo {

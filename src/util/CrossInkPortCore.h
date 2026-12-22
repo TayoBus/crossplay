@@ -384,4 +384,70 @@ inline void renderModeOverrides(int mode, bool embeddedStyle, int imageRendering
   }
 }
 
+// --- Screen calibration --------------------------------------------------
+// Stored steps: offset 0..8 = -20..+20 px in 5px steps (4 = none),
+// scale 0..4 = 90..110% in 5% steps (2 = 100%).
+inline int touchCalOffsetPx(int step) {
+  if (step < 0) step = 0;
+  if (step > 8) step = 8;
+  return (step - 4) * 5;
+}
+inline int touchCalScalePercent(int step) {
+  if (step < 0) step = 0;
+  if (step > 4) step = 4;
+  return 90 + step * 5;
+}
+inline uint8_t touchCalOffsetStep(int px) {
+  int step = 4 + (px >= 0 ? (px + 2) / 5 : -((-px + 2) / 5));
+  if (step < 0) step = 0;
+  if (step > 8) step = 8;
+  return static_cast<uint8_t>(step);
+}
+inline uint8_t touchCalScaleStep(int percent) {
+  int step = (percent - 90 + 2) / 5;
+  if (step < 0) step = 0;
+  if (step > 4) step = 4;
+  return static_cast<uint8_t>(step);
+}
+
+// Apply calibration to a logical touch point: scale about the centre,
+// then offset. Identity at the default steps.
+inline void calibrateTouchPoint(int& x, int& y, int width, int height, int offsetXStep, int offsetYStep,
+                                int scaleXStep, int scaleYStep) {
+  const int cx = width / 2;
+  const int cy = height / 2;
+  x = cx + (x - cx) * touchCalScalePercent(scaleXStep) / 100 + touchCalOffsetPx(offsetXStep);
+  y = cy + (y - cy) * touchCalScalePercent(scaleYStep) / 100 + touchCalOffsetPx(offsetYStep);
+}
+
+struct TouchCalibration {
+  uint8_t offsetXStep;
+  uint8_t offsetYStep;
+  uint8_t scaleXStep;
+  uint8_t scaleYStep;
+};
+
+// Solve from four corner taps (TL, TR, BR, BL) measured through the
+// current calibration: the residual folds into the current values, so
+// recalibrating converges instead of compounding.
+inline TouchCalibration solveTouchCalibration(const int targetX[4], const int targetY[4], const int measuredX[4],
+                                              const int measuredY[4], int curOffsetX, int curOffsetY,
+                                              int curScaleX, int curScaleY) {
+  int residualX = 0, residualY = 0;
+  for (int i = 0; i < 4; i++) {
+    residualX += targetX[i] - measuredX[i];
+    residualY += targetY[i] - measuredY[i];
+  }
+  residualX /= 4;
+  residualY /= 4;
+  const int targetSpanX = ((targetX[1] - targetX[0]) + (targetX[2] - targetX[3])) / 2;
+  const int measuredSpanX = ((measuredX[1] - measuredX[0]) + (measuredX[2] - measuredX[3])) / 2;
+  const int targetSpanY = ((targetY[3] - targetY[0]) + (targetY[2] - targetY[1])) / 2;
+  const int measuredSpanY = ((measuredY[3] - measuredY[0]) + (measuredY[2] - measuredY[1])) / 2;
+  const int scaleX = measuredSpanX > 0 ? curScaleX * targetSpanX / measuredSpanX : curScaleX;
+  const int scaleY = measuredSpanY > 0 ? curScaleY * targetSpanY / measuredSpanY : curScaleY;
+  return {touchCalOffsetStep(curOffsetX + residualX), touchCalOffsetStep(curOffsetY + residualY),
+          touchCalScaleStep(scaleX), touchCalScaleStep(scaleY)};
+}
+
 }  // namespace crossinkport

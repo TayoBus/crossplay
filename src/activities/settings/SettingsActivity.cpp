@@ -33,6 +33,7 @@
 #include "OpdsServerListActivity.h"
 #include "OtaUpdateActivity.h"
 #include "SdCardFontSystem.h"
+#include "ScreenCalibrationActivity.h"
 #include "SdFirmwareUpdateActivity.h"
 #include "SettingsList.h"
 #include "SilentRestart.h"
@@ -244,6 +245,10 @@ void SettingsActivity::rebuildSettings() {
   addAction(SettingsSection::Reader, StrId::STR_CLEAR_READING_CACHE, SettingAction::ClearCache);
   addAction(SettingsSection::Reader, StrId::STR_STATS_BACKUP, SettingAction::BackupStats);
   addAction(SettingsSection::Reader, StrId::STR_STATS_RESTORE, SettingAction::RestoreStats);
+  if (BoardConfig::hasTouch()) {
+    addAction(SettingsSection::Controls, StrId::STR_SCREEN_CALIBRATION, SettingAction::ScreenCalibration);
+    addAction(SettingsSection::Controls, StrId::STR_CALIBRATION_RESET, SettingAction::ResetCalibration);
+  }
 
   addAction(SettingsSection::Library, StrId::STR_LIBRARY_REBUILD, SettingAction::RefreshLibrary);
 
@@ -563,6 +568,19 @@ void SettingsActivity::toggleSelectedSetting() {
         requestUpdate();
         break;
       }
+      case SettingAction::ScreenCalibration:
+        startActivityForResult(std::make_unique<ScreenCalibrationActivity>(renderer, mappedInput), resultHandler);
+        break;
+      case SettingAction::ResetCalibration:
+        SETTINGS.touchCalOffsetX = 4;
+        SETTINGS.touchCalOffsetY = 4;
+        SETTINGS.touchCalScaleX = 2;
+        SETTINGS.touchCalScaleY = 2;
+        SETTINGS.saveToFile();
+        GUI.drawPopup(renderer, tr(STR_CALIBRATION_SAVED));
+        delay(800);
+        requestUpdate();
+        break;
       case SettingAction::CheckForUpdates:
         startActivityForResult(std::make_unique<OtaUpdateActivity>(renderer, mappedInput), resultHandler);
         break;

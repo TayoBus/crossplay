@@ -243,6 +243,31 @@ int main() {
     assert(!embedded && image == 2);
   }
 
+  // Screen calibration: identity defaults, apply, and solve.
+  assert(touchCalOffsetPx(4) == 0 && touchCalScalePercent(2) == 100);
+  {
+    int x = 100, y = 200;
+    calibrateTouchPoint(x, y, 800, 1000, 4, 4, 2, 2);
+    assert(x == 100 && y == 200);
+    calibrateTouchPoint(x, y, 800, 1000, 6, 2, 2, 2);  // +10, -10 px
+    assert(x == 110 && y == 190);
+  }
+  {
+    // Taps land 10px right and 5px low, spans correct: offset -10/+5... 
+    const int tx[4] = {80, 720, 720, 80};
+    const int ty[4] = {100, 100, 900, 900};
+    const int mx[4] = {90, 730, 730, 90};
+    const int my[4] = {95, 95, 895, 895};
+    const auto solved = solveTouchCalibration(tx, ty, mx, my, 0, 0, 100, 100);
+    assert(touchCalOffsetPx(solved.offsetXStep) == -10);
+    assert(touchCalOffsetPx(solved.offsetYStep) == 5);
+    assert(touchCalScalePercent(solved.scaleXStep) == 100);
+    // Spans 10% short: scale up to 110 (clamped step).
+    const int sx[4] = {112, 688, 688, 112};
+    const auto scaled = solveTouchCalibration(tx, ty, sx, ty, 0, 0, 100, 100);
+    assert(touchCalScalePercent(scaled.scaleXStep) == 110);
+  }
+
   std::printf("crossinkports: all ok\n");
   return 0;
 }

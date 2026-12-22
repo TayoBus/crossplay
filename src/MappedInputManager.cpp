@@ -273,6 +273,15 @@ constexpr unsigned long TOUCH_HELD_OVERRIDE_WINDOW_MS = 250;
 
 bool MappedInputManager::hasTouch() const { return gpio.hasTouch(); }
 
+namespace {
+// Screen calibration (CrossInk port) applied to every logical point.
+void applyCalibration(const GfxRenderer& renderer, int& x, int& y) {
+  crossinkport::calibrateTouchPoint(x, y, renderer.getScreenWidth(), renderer.getScreenHeight(),
+                                    SETTINGS.touchCalOffsetX, SETTINGS.touchCalOffsetY, SETTINGS.touchCalScaleX,
+                                    SETTINGS.touchCalScaleY);
+}
+}  // namespace
+
 void MappedInputManager::rememberTouchHeldTime() const {
   touchHeldOverrideValid = true;
   touchHeldOverrideMs = gpio.lastTouchHeldMs();
@@ -286,6 +295,7 @@ bool MappedInputManager::wasScreenTapped(int& x, int& y) const {
   int tapX = 0;
   int tapY = 0;
   renderer.tapToLogical(nx, ny, tapX, tapY);
+  applyCalibration(renderer, tapX, tapY);
   // A tap on the header back button is Button::Back (wasBackGesture), not a
   // screen tap: screens that route every tap (the keyboard's key router)
   // would otherwise swallow it before their Back check.
@@ -301,6 +311,7 @@ bool MappedInputManager::wasScreenTouchPressed(int& x, int& y) const {
   float ny = 0.0f;
   if (!gpio.wasTouchDown(nx, ny)) return false;
   renderer.tapToLogical(nx, ny, x, y);
+  applyCalibration(renderer, x, y);
   return true;
 }
 
@@ -311,6 +322,7 @@ bool MappedInputManager::wasScreenTouchDown(int& x, int& y) const {
   if (!gpio.isTouchTapCandidate(nx, ny, heldMs)) return false;
   if (heldMs < TOUCH_DOWN_SELECT_DELAY_MS) return false;
   renderer.tapToLogical(nx, ny, x, y);
+  applyCalibration(renderer, x, y);
   return true;
 }
 
@@ -328,6 +340,7 @@ bool MappedInputManager::wasScreenLongPress(int& x, int& y) const {
   // contact so the finger lift can't also tap whatever the action opened.
   gpio.suppressTouchContact();
   renderer.tapToLogical(nx, ny, x, y);
+  applyCalibration(renderer, x, y);
   return true;
 }
 
@@ -337,6 +350,7 @@ bool MappedInputManager::isScreenTouchHeld(int& x, int& y) const {
   float ny = 0.0f;
   if (!gpio.isTouchHeldAt(nx, ny)) return false;
   renderer.tapToLogical(nx, ny, x, y);
+  applyCalibration(renderer, x, y);
   return true;
 }
 
@@ -388,6 +402,8 @@ bool MappedInputManager::decodeSwipe(int& sx, int& sy, int& ex, int& ey) const {
   if (!gpio.wasSwipe(nxs, nys, nxe, nye)) return false;
   renderer.tapToLogical(nxs, nys, sx, sy);
   renderer.tapToLogical(nxe, nye, ex, ey);
+  applyCalibration(renderer, sx, sy);
+  applyCalibration(renderer, ex, ey);
   return true;
 }
 
@@ -427,6 +443,8 @@ MappedInputManager::SwipeDir MappedInputManager::wasTwoFingerSwipe() const {
   int sx = 0, sy = 0, ex = 0, ey = 0;
   renderer.tapToLogical(nxs, nys, sx, sy);
   renderer.tapToLogical(nxe, nye, ex, ey);
+  applyCalibration(renderer, sx, sy);
+  applyCalibration(renderer, ex, ey);
   switch (fui::swipeDirection(sx, sy, ex, ey)) {
     case fui::SwipeDir::Left:
       return SwipeDir::Left;
@@ -471,6 +489,7 @@ bool MappedInputManager::wasBackGesture() const {
     int tapX = 0;
     int tapY = 0;
     renderer.tapToLogical(nx, ny, tapX, tapY);
+  applyCalibration(renderer, tapX, tapY);
     if (HeaderBackTapTarget::contains(tapX, tapY)) {
       rememberTouchHeldTime();
       return true;

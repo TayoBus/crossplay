@@ -313,6 +313,18 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
                              "backShortToFileBrowser", StrId::STR_CAT_CONTROLS));
 
   // Persisted here; set from the Connectivity -> Plugins popup.
+  emit(SettingInfo::Value(StrId::STR_SCREEN_CALIBRATION, &CrossPointSettings::touchCalOffsetX, {0, 8, 1},
+                          "touchCalOffsetX")
+           .withWebHidden());
+  emit(SettingInfo::Value(StrId::STR_SCREEN_CALIBRATION, &CrossPointSettings::touchCalOffsetY, {0, 8, 1},
+                          "touchCalOffsetY")
+           .withWebHidden());
+  emit(SettingInfo::Value(StrId::STR_SCREEN_CALIBRATION, &CrossPointSettings::touchCalScaleX, {0, 4, 1},
+                          "touchCalScaleX")
+           .withWebHidden());
+  emit(SettingInfo::Value(StrId::STR_SCREEN_CALIBRATION, &CrossPointSettings::touchCalScaleY, {0, 4, 1},
+                          "touchCalScaleY")
+           .withWebHidden());
   emit(SettingInfo::Toggle(StrId::STR_PLUGINS, &CrossPointSettings::pluginsEnabled, "pluginsEnabled").withWebHidden());
   emit(SettingInfo::Toggle(StrId::STR_PLUGIN_HUB, &CrossPointSettings::pluginHubPromptHidden, "pluginHubPromptHidden")
            .withWebHidden());

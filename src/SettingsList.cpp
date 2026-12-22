@@ -70,6 +70,8 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
 #endif
   // Night mode = inverted output polarity everywhere (ActivityManager
   // applies it to every activity), so it lives in the Display category.
+  emit(SettingInfo::Toggle(StrId::STR_UI_FALLBACK_FONT, &CrossPointSettings::uiFallbackFont, "uiFallbackFont",
+                           StrId::STR_CAT_DISPLAY));
   emit(SettingInfo::Toggle(StrId::STR_NIGHT_MODE, &CrossPointSettings::screenInverted, "screenInverted",
                            StrId::STR_CAT_DISPLAY));
   emit(SettingInfo::Toggle(StrId::STR_DARK_MODE_SCHEDULE, &CrossPointSettings::darkModeScheduleEnabled,

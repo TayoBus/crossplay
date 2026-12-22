@@ -54,6 +54,7 @@
 #include "apps_local/powerprobe/PowerProbe.h"
 #include "network/DualBootUpdate.h"
 #include "util/DarkModeSchedule.h"
+#include "util/UiFallbackFont.h"
 #include "activities/util/QuickActionsActivity.h"
 #include "util/PrepareBooksWhileCharging.h"
 #include "util/ShortcutChords.h"
@@ -765,6 +766,9 @@ void setupDisplayAndFonts(bool seamless = false) {
   renderer.insertFont(UI_10_FONT_ID, ui10FontFamily);
   renderer.insertFont(UI_12_FONT_ID, ui12FontFamily);
   renderer.insertFont(SMALL_FONT_ID, smallFontFamily);
+  // UI fallback font (CrossInk port), before SD fonts so an SD fallback
+  // registered by sdFontSystem wins over the built-in one.
+  ui_fallback::apply(renderer, SETTINGS.uiFallbackFont != 0);
 
   // Discover and load SD card fonts
   sdFontSystem.begin(renderer);

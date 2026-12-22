@@ -201,6 +201,12 @@ class GfxRenderer {
   // setFallbackFont maps a primary UI font id to an SD font id of the same size.
   void setFallbackFont(int primaryFontId, int fallbackFontId) { fallbackFontMap_[primaryFontId] = fallbackFontId; }
   void clearFallbackFonts() { fallbackFontMap_.clear(); }
+  bool hasFallbackFont(int primaryFontId) const { return fallbackFontMap_.count(primaryFontId) > 0; }
+  int fallbackFontFor(int primaryFontId) const {
+    const auto it = fallbackFontMap_.find(primaryFontId);
+    return it == fallbackFontMap_.end() ? 0 : it->second;
+  }
+  void clearFallbackFont(int primaryFontId) { fallbackFontMap_.erase(primaryFontId); }
 
   void setFontVariantProvider(const FontVariantProvider& provider) { fontVariantProvider_ = provider; }
   int resolveFontVariant(const int fontId, const float scale) const {

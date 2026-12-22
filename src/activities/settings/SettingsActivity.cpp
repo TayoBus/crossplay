@@ -48,6 +48,7 @@
 #include "apps_local/readingstats/ReadingStatsLog.h"
 #include "network/OtaBootSwitch.h"
 #include "util/PluginEvents.h"
+#include "util/UiFallbackFont.h"
 
 namespace fui = freeink::ui;
 
@@ -355,6 +356,10 @@ void SettingsActivity::activateIndex(const int index) {
 void SettingsActivity::applyUiSettingChange(uint8_t CrossPointSettings::* valuePtr) {
   // Theme changes take effect immediately, on this screen — reload the theme
   // and re-derive the app's tokens so the very next repaint is in the new look.
+  if (valuePtr == &CrossPointSettings::uiFallbackFont) {
+    ui_fallback::apply(renderer, SETTINGS.uiFallbackFont != 0);
+    return;
+  }
   if (valuePtr != &CrossPointSettings::uiTheme) {
     return;
   }

@@ -373,6 +373,10 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t touchCalOffsetY = 4;
   uint8_t touchCalScaleX = 2;
   uint8_t touchCalScaleY = 2;
+  // UI fallback font (CrossInk port): UI strings with codepoints the
+  // Ubuntu UI fonts lack render in built-in Noto Sans 12. Default off;
+  // an SD-card font fallback always wins over this one.
+  uint8_t uiFallbackFont = 0;
   // Short power button click behaviour
   uint8_t shortPwrBtn = IGNORE;
   // Power double click (see hasPowerDoubleClick()); Ignore disables the

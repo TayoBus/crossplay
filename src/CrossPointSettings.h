@@ -383,6 +383,9 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t libraryFormatFilter = 0;
   uint8_t libraryHideFinished = 0;
   char libraryGenreFilter[48] = "";
+  // Battery logging (CrossInk port): CSV rows to
+  // /.crosspoint/battery-log.csv. Default off.
+  uint8_t batteryLogging = 0;
   // Short power button click behaviour
   uint8_t shortPwrBtn = IGNORE;
   // Power double click (see hasPowerDoubleClick()); Ignore disables the

@@ -54,6 +54,7 @@
 #include "apps_local/powerprobe/PowerProbe.h"
 #include "network/DualBootUpdate.h"
 #include "util/DarkModeSchedule.h"
+#include "util/SupportExport.h"
 #include "util/UiFallbackFont.h"
 #include "activities/util/QuickActionsActivity.h"
 #include "util/PrepareBooksWhileCharging.h"
@@ -1616,6 +1617,11 @@ void loop() {
   // page turn instead.
   if (gpio.wasUsbStateChanged() && !activityManager.isReaderActivity()) {
     activityManager.requestUpdate();
+  }
+
+  // Battery logging (CrossInk port); no-op while the setting is off.
+  if (SETTINGS.batteryLogging) {
+    support_export::batteryLogTick(powerManager.getBatteryPercentage(), gpio.isUsbConnected());
   }
 
   // While on external power the percent climbs with no user interaction to

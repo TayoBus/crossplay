@@ -366,6 +366,8 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
                            sizeof(SETTINGS.libraryGenreFilter), "libraryGenreFilter"));
   // The stored key keeps the heartbeat-era name on purpose: a device
   // whose owner turned that off must not come back on under a new key.
+  emit(SettingInfo::Toggle(StrId::STR_BATTERY_LOGGING, &CrossPointSettings::batteryLogging, "batteryLogging",
+                           StrId::STR_CAT_SYSTEM));
   emit(SettingInfo::Toggle(StrId::STR_DEVICE_REPORT, &CrossPointSettings::deviceReport, "heartbeat",
                            StrId::STR_CAT_SYSTEM));
   // Placed last by SettingsActivity, after the action rows, not by this

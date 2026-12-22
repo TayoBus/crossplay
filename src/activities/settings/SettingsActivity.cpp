@@ -49,6 +49,10 @@
 #include "apps_local/readingstats/ReadingStatsLog.h"
 #include "network/OtaBootSwitch.h"
 #include "util/PluginEvents.h"
+#include <HalGPIO.h>
+#include <HalPowerManager.h>
+
+#include "util/SupportExport.h"
 #include "util/UiFallbackFont.h"
 
 namespace fui = freeink::ui;
@@ -250,6 +254,7 @@ void SettingsActivity::rebuildSettings() {
   addAction(SettingsSection::Reader, StrId::STR_STATS_BACKUP, SettingAction::BackupStats);
   addAction(SettingsSection::Reader, StrId::STR_STATS_RESTORE, SettingAction::RestoreStats);
   addAction(SettingsSection::Library, StrId::STR_LIBRARY_GENRE_FILTER, SettingAction::LibraryGenreFilter);
+  addAction(SettingsSection::General, StrId::STR_SUPPORT_EXPORT, SettingAction::ExportSupport);
   if (BoardConfig::hasTouch()) {
     addAction(SettingsSection::Controls, StrId::STR_SCREEN_CALIBRATION, SettingAction::ScreenCalibration);
     addAction(SettingsSection::Controls, StrId::STR_CALIBRATION_RESET, SettingAction::ResetCalibration);
@@ -601,6 +606,15 @@ void SettingsActivity::toggleSelectedSetting() {
           SETTINGS.saveToFile();
           requestUpdate();
         });
+        break;
+      }
+      case SettingAction::ExportSupport: {
+        RenderLock lock;
+        const bool ok =
+            support_export::exportSupportJson(powerManager.getBatteryPercentage(), gpio.isUsbConnected());
+        GUI.drawPopup(renderer, ok ? tr(STR_SUPPORT_EXPORT_DONE) : tr(STR_SUPPORT_EXPORT_FAILED));
+        delay(1200);
+        requestUpdate();
         break;
       }
       case SettingAction::CheckForUpdates:

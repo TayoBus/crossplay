@@ -105,6 +105,7 @@ class LibraryListActivity final : public UiTabListActivity {
 
   // Data
   void applyFilter();
+  bool filtersActive() const;
   int bookRowCount() const;
   int rowFor(int entry) const;
   // fileName, when asked for, is the on-card name the row's icon derives from

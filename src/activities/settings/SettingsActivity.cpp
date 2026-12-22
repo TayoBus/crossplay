@@ -34,6 +34,7 @@
 #include "OtaUpdateActivity.h"
 #include "SdCardFontSystem.h"
 #include "ScreenCalibrationActivity.h"
+#include "activities/util/KeyboardEntryActivity.h"
 #include "SdFirmwareUpdateActivity.h"
 #include "SettingsList.h"
 #include "SilentRestart.h"
@@ -76,7 +77,9 @@ SettingsSection sectionFor(const SettingInfo& setting) {
   if (setting.valuePtr == &CrossPointSettings::libraryUseMetadata ||
       setting.valuePtr == &CrossPointSettings::libraryRecentOpenedOnly ||
       setting.valuePtr == &CrossPointSettings::removeReadBooksFromRecents ||
-      setting.valuePtr == &CrossPointSettings::moveFinishedToReadFolder) {
+      setting.valuePtr == &CrossPointSettings::moveFinishedToReadFolder ||
+      setting.valuePtr == &CrossPointSettings::libraryFormatFilter ||
+      setting.valuePtr == &CrossPointSettings::libraryHideFinished) {
     return SettingsSection::Library;
   }
   if (setting.valuePtr == &CrossPointSettings::sleepTimeoutMinutes) return SettingsSection::Display;
@@ -246,6 +249,7 @@ void SettingsActivity::rebuildSettings() {
   addAction(SettingsSection::Reader, StrId::STR_CLEAR_READING_CACHE, SettingAction::ClearCache);
   addAction(SettingsSection::Reader, StrId::STR_STATS_BACKUP, SettingAction::BackupStats);
   addAction(SettingsSection::Reader, StrId::STR_STATS_RESTORE, SettingAction::RestoreStats);
+  addAction(SettingsSection::Library, StrId::STR_LIBRARY_GENRE_FILTER, SettingAction::LibraryGenreFilter);
   if (BoardConfig::hasTouch()) {
     addAction(SettingsSection::Controls, StrId::STR_SCREEN_CALIBRATION, SettingAction::ScreenCalibration);
     addAction(SettingsSection::Controls, StrId::STR_CALIBRATION_RESET, SettingAction::ResetCalibration);
@@ -586,6 +590,19 @@ void SettingsActivity::toggleSelectedSetting() {
         delay(800);
         requestUpdate();
         break;
+      case SettingAction::LibraryGenreFilter: {
+        auto keyboard = makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, tr(STR_LIBRARY_GENRE_FILTER),
+                                                                 SETTINGS.libraryGenreFilter, 47, InputType::Text);
+        if (!keyboard) break;
+        startActivityForResult(std::move(keyboard), [this](const ActivityResult& result) {
+          if (result.isCancelled) return;
+          const std::string text = std::get<KeyboardResult>(result.data).text;
+          snprintf(SETTINGS.libraryGenreFilter, sizeof(SETTINGS.libraryGenreFilter), "%s", text.c_str());
+          SETTINGS.saveToFile();
+          requestUpdate();
+        });
+        break;
+      }
       case SettingAction::CheckForUpdates:
         startActivityForResult(std::make_unique<OtaUpdateActivity>(renderer, mappedInput), resultHandler);
         break;

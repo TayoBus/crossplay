@@ -268,6 +268,19 @@ int main() {
     assert(touchCalScalePercent(scaled.scaleXStep) == 110);
   }
 
+  // Library filters: format, genre folder substring, hide-finished.
+  assert(libraryPathMatchesFilters("/Fantasy/Author/Book.epub", 0, "", false, false));
+  assert(libraryPathMatchesFilters("/Fantasy/Author/Book.EPUB", 1, "", false, false));
+  assert(!libraryPathMatchesFilters("/Fantasy/Author/Book.xtc", 1, "", false, false));
+  assert(libraryPathMatchesFilters("/a/b.xtch", 2, "", false, false));
+  assert(libraryPathMatchesFilters("/a/b.md", 4, "", false, false));
+  assert(libraryPathMatchesFilters("/Fantasy/Author/Book.epub", 0, "fantasy", false, false));
+  assert(!libraryPathMatchesFilters("/Fantasy/Author/Book.epub", 0, "scifi", false, false));
+  assert(!libraryPathMatchesFilters("/Fantasy/Author/Fantasy.epub", 0, "fantasy", false, true) == false);
+  assert(!libraryPathMatchesFilters("/Read/Book.epub", 0, "", true, false));
+  assert(!libraryPathMatchesFilters("/Fantasy/Book.epub", 0, "", true, true));
+  assert(libraryPathMatchesFilters("/Fantasy/Book.epub", 0, "", true, false));
+
   std::printf("crossinkports: all ok\n");
   return 0;
 }

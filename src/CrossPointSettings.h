@@ -377,6 +377,12 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Ubuntu UI fonts lack render in built-in Noto Sans 12. Default off;
   // an SD-card font fallback always wins over this one.
   uint8_t uiFallbackFont = 0;
+  // Library filters (CrossInk port), all off by default: format
+  // 0=all/1=EPUB/2=XTC/3=TXT/4=Markdown, genre folder substring,
+  // hide finished (manual list + /Read/).
+  uint8_t libraryFormatFilter = 0;
+  uint8_t libraryHideFinished = 0;
+  char libraryGenreFilter[48] = "";
   // Short power button click behaviour
   uint8_t shortPwrBtn = IGNORE;
   // Power double click (see hasPowerDoubleClick()); Ignore disables the

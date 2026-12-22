@@ -450,4 +450,66 @@ inline TouchCalibration solveTouchCalibration(const int targetX[4], const int ta
           touchCalScaleStep(scaleX), touchCalScaleStep(scaleY)};
 }
 
+// --- Library filters -----------------------------------------------------
+// format: 0 all, 1 EPUB, 2 XTC/XTCH, 3 TXT, 4 Markdown. genre: ASCII
+// case-insensitive substring of the folder part of the path (the index
+// has no genre field; the corpus layout is genre/author/book), empty =
+// off. hideFinished drops manually-finished and /Read/ books.
+inline bool asciiEqualIgnoreCase(const char* a, const char* b) {
+  while (*a && *b) {
+    char ca = *a, cb = *b;
+    if (ca >= 'A' && ca <= 'Z') ca = static_cast<char>(ca - 'A' + 'a');
+    if (cb >= 'A' && cb <= 'Z') cb = static_cast<char>(cb - 'A' + 'a');
+    if (ca != cb) return false;
+    a++;
+    b++;
+  }
+  return *a == *b;
+}
+inline bool libraryPathMatchesFilters(const char* path, int format, const char* genre, bool hideFinished,
+                                      bool isFinished) {
+  if (!path || !path[0]) return false;
+  if (hideFinished && (isFinished || (path[0] == '/' && path[1] == 'R' && path[2] == 'e' && path[3] == 'a' &&
+                                      path[4] == 'd' && path[5] == '/'))) {
+    return false;
+  }
+  if (format != 0) {
+    const char* dot = nullptr;
+    for (const char* p = path; *p; p++) {
+      if (*p == '.') dot = p;
+      if (*p == '/') dot = nullptr;
+    }
+    if (!dot) return false;
+    const bool ok = (format == 1 && asciiEqualIgnoreCase(dot, ".epub")) ||
+                    (format == 2 && (asciiEqualIgnoreCase(dot, ".xtc") || asciiEqualIgnoreCase(dot, ".xtch"))) ||
+                    (format == 3 && asciiEqualIgnoreCase(dot, ".txt")) ||
+                    (format == 4 && asciiEqualIgnoreCase(dot, ".md"));
+    if (!ok) return false;
+  }
+  if (genre && genre[0]) {
+    // Folder part only: up to the last '/'.
+    const char* lastSlash = nullptr;
+    for (const char* p = path; *p; p++) {
+      if (*p == '/') lastSlash = p;
+    }
+    if (!lastSlash) return false;
+    bool found = false;
+    for (const char* start = path; start < lastSlash && !found; start++) {
+      const char* a = start;
+      const char* b = genre;
+      while (*b && a < lastSlash) {
+        char ca = *a, cb = *b;
+        if (ca >= 'A' && ca <= 'Z') ca = static_cast<char>(ca - 'A' + 'a');
+        if (cb >= 'A' && cb <= 'Z') cb = static_cast<char>(cb - 'A' + 'a');
+        if (ca != cb) break;
+        a++;
+        b++;
+      }
+      found = *b == '\0';
+    }
+    if (!found) return false;
+  }
+  return true;
+}
+
 }  // namespace crossinkport

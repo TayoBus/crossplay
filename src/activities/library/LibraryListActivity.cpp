@@ -26,6 +26,7 @@
 #include "components/icons/search32.h"
 #include "fontIds.h"
 #include "util/BookCacheUtils.h"
+#include "util/CrossInkPortCore.h"
 #include "util/FinishedBooksStore.h"
 
 namespace fui = freeink::ui;
@@ -129,6 +130,7 @@ void LibraryListActivity::onEnter() {
     LOG_ERR("LIB", "index was built without duplicate detection");
   }
   resolvePinned();
+  applyFilter();  // library filters (CrossInk port) apply from entry
 
   // Entered while Confirm was still held (typical when launched from the home
   // menu): ignore its release, or we would open whatever sits at row 0.
@@ -173,14 +175,14 @@ int LibraryListActivity::selectedEntry() const {
 // oldest-first, which pinned fresh reads would contradict.
 int LibraryListActivity::pinnedCount() const {
   if (openedOnly()) return pinnedTotal;
-  if (activeTabIndex != RECENT_TAB || !query.empty() || !isDescending(sortOrder)) return 0;
+  if (activeTabIndex != RECENT_TAB || filtersActive() || !isDescending(sortOrder)) return 0;
   return pinnedTotal;
 }
 
 // With the setting on, the unfiltered Recent tab is the store alone, in either
 // direction. Search still covers the whole index.
 bool LibraryListActivity::openedOnly() const {
-  return SETTINGS.libraryRecentOpenedOnly != 0 && activeTabIndex == RECENT_TAB && query.empty();
+  return SETTINGS.libraryRecentOpenedOnly != 0 && activeTabIndex == RECENT_TAB && !filtersActive();
 }
 
 // Store book behind a pinned entry; the ascending toggle reads the store backwards.
@@ -272,7 +274,7 @@ void LibraryListActivity::activateIndex(const int index) {
 // an active search is already a flat list the reader narrowed down on purpose
 // ("find it, hold it, delete it"). Unfiltered Title/Author lists keep
 // collapse-to-groups. The Recent shelf always opens the row options menu.
-bool LibraryListActivity::deleteEligible() const { return !groupsCollapsed && (!query.empty() || !groupable()); }
+bool LibraryListActivity::deleteEligible() const { return !groupsCollapsed && (filtersActive() || !groupable()); }
 
 void LibraryListActivity::onRowLongPress(const int index) {
   if (isRecentSort(sortOrder)) {
@@ -561,7 +563,7 @@ fui::TabIndicator LibraryListActivity::tabIndicator(const int index) const {
 }
 
 int LibraryListActivity::bookRowCount() const {
-  if (!query.empty()) return static_cast<int>(filteredCount);
+  if (filtersActive()) return static_cast<int>(filteredCount);
   if (openedOnly()) return pinnedTotal;
   // Pinned books already in the index are skipped below the pins, not doubled;
   // pinned books the index missed still show, so the difference stays split.
@@ -576,7 +578,7 @@ int LibraryListActivity::listCount() const { return groupsCollapsed ? static_cas
 // With pins active, entries below pinnedCount() belong to the store and must
 // not reach this; the rest walk past the pinned books' own sort rows.
 int LibraryListActivity::rowFor(const int entry) const {
-  if (!query.empty()) {
+  if (filtersActive()) {
     if (entry < 0 || entry >= static_cast<int>(filteredCount) || !filtered) return 0;
     return filtered[entry];
   }
@@ -676,6 +678,11 @@ void LibraryListActivity::restoreExpandedList() {
 // 4096-book format cap this is 4096 comparisons of at most 96 bytes. The result
 // array is allocated once with the exact upper bound and fails back to an
 // explicit message rather than letting vector growth abort the firmware.
+bool LibraryListActivity::filtersActive() const {
+  return !query.empty() || SETTINGS.libraryFormatFilter != 0 || SETTINGS.libraryGenreFilter[0] != '\0' ||
+         SETTINGS.libraryHideFinished != 0;
+}
+
 void LibraryListActivity::applyFilter() {
   groupsCollapsed = false;
   groupCount = 0;
@@ -685,9 +692,11 @@ void LibraryListActivity::applyFilter() {
   // The header shows the active query in place of the screen title, so the
   // reader can see what narrowed the list without reopening the keyboard.
   headerSearchTitle = query.empty() ? std::string() : "“" + query + "”";
-  if (query.empty()) return;
+  if (!filtersActive()) return;
 
   const std::string needle = library::fold(query);
+  const bool pathFilters = SETTINGS.libraryFormatFilter != 0 || SETTINGS.libraryGenreFilter[0] != '\0' ||
+                           SETTINGS.libraryHideFinished != 0;
   const int total = static_cast<int>(index.bookCount());
   if (total <= 0) return;
 
@@ -700,22 +709,32 @@ void LibraryListActivity::applyFilter() {
 
   uint16_t matchCount = 0;
   std::string author;
+  std::string path;
   for (int row = 0; row < total; row++) {
     const uint16_t ordinal = index.ordinalForRow(sortOrder, static_cast<uint16_t>(row));
     library::ClixRecord record{};
     if (ordinal == 0xFFFF || !index.readRecord(ordinal, record)) continue;
-    if (library::matchesQuery(std::string_view(record.fold, record.foldLen), needle)) {
-      matches[matchCount++] = static_cast<uint16_t>(row);
-      continue;
+    if (!query.empty()) {
+      bool queryMatch = library::matchesQuery(std::string_view(record.fold, record.foldLen), needle);
+      if (!queryMatch) {
+        // The stored fold covers the title only, so the author has to be
+        // read and folded here.
+        author.clear();
+        queryMatch = index.readAuthor(record, author) && library::matchesQuery(library::fold(author), needle);
+      }
+      if (!queryMatch) continue;
     }
-    // The stored fold covers the title only, so the author has to be read and
-    // folded here. That is the search most worth having: the reader who knows
-    // the author usually also knows where the book is, while "emily" finding
-    // Alice Hunter is the case the shelf exists to answer.
-    author.clear();
-    if (index.readAuthor(record, author) && library::matchesQuery(library::fold(author), needle)) {
-      matches[matchCount++] = static_cast<uint16_t>(row);
+    if (pathFilters) {
+      path.clear();
+      if (!index.readPath(record, path)) continue;
+      const bool finished = SETTINGS.libraryHideFinished && FinishedBooksStore::getInstance().isFinished(path);
+      if (!crossinkport::libraryPathMatchesFilters(path.c_str(), SETTINGS.libraryFormatFilter,
+                                                   SETTINGS.libraryGenreFilter, SETTINGS.libraryHideFinished != 0,
+                                                   finished)) {
+        continue;
+      }
     }
+    matches[matchCount++] = static_cast<uint16_t>(row);
   }
   filtered = std::move(matches);
   filteredCount = matchCount;
@@ -1057,7 +1076,7 @@ void LibraryListActivity::buildScreen(UiScreen& screen) {
       message = tr(STR_LIBRARY_SEARCH_UNAVAILABLE);
     } else if (openedOnly() && index.bookCount() > 0) {
       message = tr(STR_LIBRARY_NO_OPENED);
-    } else if (query.empty()) {
+    } else if (!filtersActive()) {
       message = tr(STR_LIBRARY_EMPTY);
     }
     screen.centeredText(message);

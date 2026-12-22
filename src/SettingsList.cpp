@@ -354,6 +354,16 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
                            "removeReadBooksFromRecents", StrId::STR_CAT_SYSTEM));
   emit(SettingInfo::Toggle(StrId::STR_MOVE_FINISHED_TO_READ, &CrossPointSettings::moveFinishedToReadFolder,
                            "moveFinishedToReadFolder", StrId::STR_CAT_SYSTEM));
+  emit(SettingInfo::Enum(StrId::STR_LIBRARY_FORMAT_FILTER, &CrossPointSettings::libraryFormatFilter,
+                         {StrId::STR_ALL, StrId::STR_FORMAT_EPUB, StrId::STR_FORMAT_XTC, StrId::STR_FORMAT_TXT,
+                          StrId::STR_FORMAT_MARKDOWN},
+                         "libraryFormatFilter", StrId::STR_CAT_SYSTEM));
+  emit(SettingInfo::Toggle(StrId::STR_LIBRARY_HIDE_FINISHED, &CrossPointSettings::libraryHideFinished,
+                           "libraryHideFinished", StrId::STR_CAT_SYSTEM));
+  // Genre filter text: persisted + web-exposed, category-less (edited on
+  // device via the Settings > Library action row's keyboard).
+  emit(SettingInfo::String(StrId::STR_LIBRARY_GENRE_FILTER, &SETTINGS.libraryGenreFilter[0],
+                           sizeof(SETTINGS.libraryGenreFilter), "libraryGenreFilter"));
   // The stored key keeps the heartbeat-era name on purpose: a device
   // whose owner turned that off must not come back on under a new key.
   emit(SettingInfo::Toggle(StrId::STR_DEVICE_REPORT, &CrossPointSettings::deviceReport, "heartbeat",

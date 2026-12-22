@@ -44,6 +44,7 @@ enum class SettingAction {
   RestoreStats,
   ScreenCalibration,
   ResetCalibration,
+  LibraryGenreFilter,
 };
 
 struct SettingInfo {

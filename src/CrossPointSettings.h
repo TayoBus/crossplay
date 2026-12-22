@@ -532,6 +532,10 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // chapter layout caches within a short budget. Default off; see
   // util/PrepareBooksWhileCharging.h for the abort rules.
   uint8_t prepareBooksWhileCharging = 0;
+  // Per-book reader settings override (CrossInk port): reader fields
+  // changed while a book is open are saved for that book only. Default
+  // off; see util/PerBookReaderSettings.h.
+  uint8_t perBookReaderSettings = 0;
 
   static constexpr uint8_t MIN_SLEEP_TIMEOUT_MINUTES = 1;
   static constexpr uint8_t SLEEP_TIMEOUT_NEVER_MINUTES = 31;

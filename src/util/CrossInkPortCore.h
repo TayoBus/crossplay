@@ -111,4 +111,17 @@ inline bool prepareBooksAllowed(bool enabled, bool usbConnected, int batteryPerc
          elapsedMs < kPrepareBooksBudgetMs;
 }
 
+// --- Per-book reader settings -------------------------------------------
+// Bit i set when field i's current (in-book) value differs from the
+// global snapshot: exactly the fields persisted per book. Untouched
+// fields keep following the global choice.
+inline uint32_t perBookOverrideMask(const uint8_t* globalValues, const uint8_t* currentValues, int count) {
+  uint32_t mask = 0;
+  if (count > 32) count = 32;
+  for (int i = 0; i < count; i++) {
+    if (globalValues[i] != currentValues[i]) mask |= (1u << i);
+  }
+  return mask;
+}
+
 }  // namespace crossinkport

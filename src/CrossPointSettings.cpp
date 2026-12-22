@@ -19,6 +19,7 @@
 #include "fontIds.h"
 #include "util/CrossInkPortCore.h"
 #include "util/ParagraphIndentMigration.h"
+#include "util/PerBookReaderSettings.h"
 #include "util/PluginLocations.h"
 
 namespace {
@@ -128,6 +129,10 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
   }
 
   bleturner::writeJson(ble, doc);
+
+  // While a book with per-book overrides is open, SETTINGS holds the
+  // book's values; the global file must keep the global ones.
+  per_book::substituteGlobalIntoJson(doc);
 }
 
 bool CrossPointSettings::fromJson(JsonVariantConst doc) {

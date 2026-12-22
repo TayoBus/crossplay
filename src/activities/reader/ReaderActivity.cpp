@@ -19,6 +19,7 @@
 #include "SdCardFontSystem.h"
 #include "XtcReaderActivity.h"
 #include "apps_local/readingstats/ReadingStatsLog.h"  // fork-local seam
+#include "util/PerBookReaderSettings.h"
 #include "util/PluginEvents.h"
 
 ReaderActivity::ReaderActivity(const char* name, GfxRenderer& renderer, MappedInputManager& mappedInput,
@@ -120,6 +121,12 @@ void ReaderActivity::onExit() {
   }
 
   renderer.setOrientation(GfxRenderer::Orientation::Portrait);
+  // End the per-book session: write differences, restore global reader
+  // settings, and reload the global font family if the book overrode it.
+  if (per_book::active()) {
+    per_book::saveAndRestore();
+    sdFontSystem.ensureLoaded(renderer);
+  }
   APP_STATE.readerActivityLoadCount = 0;
   APP_STATE.saveToFile();
 
@@ -127,7 +134,13 @@ void ReaderActivity::onExit() {
   endOfBookOptionsReady.store(false, std::memory_order_release);
 }
 
-void ReaderActivity::prepareForSleep() { flushReaderSession(); }
+void ReaderActivity::prepareForSleep() {
+  flushReaderSession();
+  // Persist this book's reader-setting differences; deep sleep resets
+  // RAM and the global settings file was never polluted (toJson
+  // substitutes the global snapshot while a book is open).
+  per_book::save();
+}
 
 void ReaderActivity::flushReaderSession() {
   // fork-local seam: Reading Stats keeps every session, subscriber or not (src/apps_local/readingstats/).

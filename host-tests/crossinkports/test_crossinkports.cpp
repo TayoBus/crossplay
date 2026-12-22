@@ -77,6 +77,16 @@ int main() {
   assert(!prepareBooksAllowed(true, true, 80, true, 0));  // never on unattended sleep
   assert(!prepareBooksAllowed(true, true, 80, false, kPrepareBooksBudgetMs));
 
+  // Per-book override mask: only differing fields persist per book.
+  {
+    const uint8_t global[] = {14, 120, 5, 0};
+    const uint8_t same[] = {14, 120, 5, 0};
+    const uint8_t changed[] = {16, 120, 5, 1};
+    assert(perBookOverrideMask(global, same, 4) == 0);
+    assert(perBookOverrideMask(global, changed, 4) == ((1u << 0) | (1u << 3)));
+    assert(perBookOverrideMask(global, changed, 0) == 0);
+  }
+
   std::printf("crossinkports: all ok\n");
   return 0;
 }

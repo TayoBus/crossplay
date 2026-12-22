@@ -19,6 +19,7 @@
 #include "RecentBooksStore.h"
 #include "activities/reader/ReaderUtils.h"
 #include "util/CrossInkPortCore.h"
+#include "util/PerBookReaderSettings.h"
 
 namespace prepare_books {
 namespace {
@@ -83,6 +84,12 @@ bool prepareBook(const std::string& path, GfxRenderer& renderer, const ReaderRen
   if (!epub) {
     LOG_ERR("PREP", "OOM: Epub");
     return false;
+  }
+  // A book with per-book reader settings lays out with its own spec;
+  // preparing it with the global spec would evict its section cache.
+  if (SETTINGS.perBookReaderSettings != 0 && per_book::hasOverrideFile(epub->getCachePath())) {
+    LOG_DBG("PREP", "Skipping %s (per-book reader settings)", path.c_str());
+    return true;
   }
   std::shared_ptr<Epub> shared(std::move(epub));
   if (!shared->load(true, SETTINGS.embeddedStyle == 0)) {

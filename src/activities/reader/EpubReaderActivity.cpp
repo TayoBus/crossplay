@@ -59,6 +59,7 @@
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "util/CrossInkPortCore.h"
+#include "util/PerBookReaderSettings.h"
 #include "util/BookmarkUtil.h"
 #include "util/ButtonNavigator.h"
 #include "util/ScreenshotUtil.h"
@@ -284,6 +285,14 @@ bool EpubReaderActivity::loadBook() {
   });
 
   epub->setupCacheDir();
+
+  // Per-book reader settings (opt-in): snapshot global, apply this
+  // book's saved differences. Orientation and the SD font were applied
+  // from the global values in onEnter, so re-apply both.
+  if (per_book::begin(epub->getCachePath())) {
+    applyInitialOrientation();
+    sdFontSystem.ensureLoaded(renderer);
+  }
 
   bool progressLoaded = false;
   HalFile f;

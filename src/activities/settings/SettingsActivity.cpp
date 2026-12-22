@@ -576,8 +576,9 @@ void SettingsActivity::toggleSelectedSetting() {
         const bool backup = setting.action == SettingAction::BackupStats;
         RenderLock lock;
         const bool ok = backup ? readingstats::backupStats() : readingstats::restoreStats();
-        GUI.drawPopup(renderer, ok ? tr(backup ? STR_STATS_BACKUP_DONE : STR_STATS_RESTORE_DONE)
-                                   : tr(backup ? STR_STATS_BACKUP_FAILED : STR_STATS_RESTORE_FAILED));
+        const StrId message = ok ? (backup ? StrId::STR_STATS_BACKUP_DONE : StrId::STR_STATS_RESTORE_DONE)
+                                 : (backup ? StrId::STR_STATS_BACKUP_FAILED : StrId::STR_STATS_RESTORE_FAILED);
+        GUI.drawPopup(renderer, I18N.get(message));
         delay(1200);
         requestUpdate();
         break;
@@ -612,7 +613,7 @@ void SettingsActivity::toggleSelectedSetting() {
         RenderLock lock;
         const bool ok =
             support_export::exportSupportJson(powerManager.getBatteryPercentage(), gpio.isUsbConnected());
-        GUI.drawPopup(renderer, ok ? tr(STR_SUPPORT_EXPORT_DONE) : tr(STR_SUPPORT_EXPORT_FAILED));
+        GUI.drawPopup(renderer, I18N.get(ok ? StrId::STR_SUPPORT_EXPORT_DONE : StrId::STR_SUPPORT_EXPORT_FAILED));
         delay(1200);
         requestUpdate();
         break;

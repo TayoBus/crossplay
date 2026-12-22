@@ -229,6 +229,20 @@ int main() {
   assert(dictionaryFallbackIndex(false, 2) == 0);
   assert(dictionaryFallbackIndex(false, 0) == -1);
 
+  // EPUB render mode overrides.
+  {
+    bool embedded = true;
+    int image = 0;
+    renderModeOverrides(0, true, 0, embedded, image);
+    assert(embedded && image == 0);
+    renderModeOverrides(1, true, 0, embedded, image);
+    assert(!embedded && image == 1);
+    renderModeOverrides(2, true, 3, embedded, image);
+    assert(!embedded && image == 2);
+    renderModeOverrides(9, false, 2, embedded, image);
+    assert(!embedded && image == 2);
+  }
+
   std::printf("crossinkports: all ok\n");
   return 0;
 }

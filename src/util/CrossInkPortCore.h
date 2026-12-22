@@ -365,4 +365,23 @@ inline int dictionaryFallbackIndex(bool chosenResolves, int installedCount) {
   return installedCount > 0 ? 0 : -1;
 }
 
+// --- EPUB render modes ---------------------------------------------------
+// Mode overrides for the render spec: returns {embeddedStyle,
+// imageRendering} (image: 0 display, 1 placeholder, 2 suppress).
+// Normal keeps the user's choices; Compatibility/Text Only force the
+// robust subset. The spec signature keys the section cache, so switching
+// modes rebuilds layout instead of reusing a broken one.
+inline void renderModeOverrides(int mode, bool embeddedStyle, int imageRendering, bool& outEmbedded,
+                                int& outImage) {
+  outEmbedded = embeddedStyle;
+  outImage = imageRendering;
+  if (mode == 1) {
+    outEmbedded = false;
+    outImage = 1;
+  } else if (mode == 2) {
+    outEmbedded = false;
+    outImage = 2;
+  }
+}
+
 }  // namespace crossinkport

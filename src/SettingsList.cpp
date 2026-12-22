@@ -161,6 +161,9 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
                          {StrId::STR_NORMAL, StrId::STR_DARK, StrId::STR_DARKER}, "textDarkness",
                          StrId::STR_CAT_READER)
            .withTextSettings());
+  emit(SettingInfo::Enum(StrId::STR_EPUB_RENDER_MODE, &CrossPointSettings::epubRenderMode,
+                         {StrId::STR_NORMAL, StrId::STR_RENDER_MODE_COMPAT, StrId::STR_RENDER_MODE_TEXT_ONLY},
+                         "epubRenderMode", StrId::STR_CAT_READER));
   emit(SettingInfo::Enum(StrId::STR_PAGE_NUMBERS, &CrossPointSettings::pageNumberMode,
                          {StrId::STR_STATE_OFF, StrId::STR_PAGE_NUMBERS_PUBLISHER, StrId::STR_PAGE_NUMBERS_STABLE},
                          "pageNumberMode", StrId::STR_CAT_READER));

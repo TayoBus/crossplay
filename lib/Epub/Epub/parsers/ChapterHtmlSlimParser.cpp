@@ -53,7 +53,14 @@ constexpr uint8_t TABLE_ROW_SEPARATOR_THICKNESS = 1;
 constexpr int16_t TABLE_MIN_CELL_WIDTH_LINE_HEIGHTS = 3;
 
 constexpr const char* HEADER_TAGS[] = {"h1", "h2", "h3", "h4", "h5", "h6"};
-constexpr const char* BLOCK_TAGS[] = {"p", "li", "div", "br", "blockquote", "ul", "ol", "pre", "figure"};
+// CrossInk port (EPUB robustness): sectioning/form containers are blocks
+// too -- without this, <fieldset>/<legend>/<section>/<figcaption> text
+// runs into its neighbours with no paragraph break.
+constexpr const char* BLOCK_TAGS[] = {"p",      "li",       "div",     "br",      "blockquote", "ul",
+                                      "ol",     "pre",      "figure",  "fieldset", "legend",    "section",
+                                      "article", "aside",   "nav",     "main",     "header",    "footer",
+                                      "address", "details", "summary", "figcaption", "caption", "hgroup",
+                                      "dt",     "dd",       "form",    "search"};
 constexpr const char* BOLD_TAGS[] = {"b", "strong"};
 constexpr const char* ITALIC_TAGS[] = {"i", "em"};
 constexpr const char* UNDERLINE_TAGS[] = {"u", "ins"};

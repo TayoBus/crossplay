@@ -357,6 +357,11 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // reader does. 0 = Selection (default, the previous behaviour),
   // 1 = Dictionary, 2 = Bookmark, 3 = None.
   uint8_t wordHoldAction = 0;
+  // EPUB render mode (CrossInk port): 0 = Normal (default),
+  // 1 = Compatibility (embedded style off, images as placeholders --
+  // the fallback for books whose CSS/images break layout),
+  // 2 = Text Only (images suppressed, embedded style off).
+  uint8_t epubRenderMode = 0;
   // Short power button click behaviour
   uint8_t shortPwrBtn = IGNORE;
   // Power double click (see hasPowerDoubleClick()); Ignore disables the

@@ -86,8 +86,7 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
   // --- Reader ---
   // Built-in font-family entry. Replaced per-call with a registry-aware
   // version when SD fonts are installed.
-  emit(SettingInfo::Enum(StrId::STR_FONT_FAMILY, &CrossPointSettings::fontFamily,
-                         {StrId::STR_NOTO_SANS, StrId::STR_LEXEND, StrId::STR_BITTER}, "fontFamily",
+  emit(SettingInfo::Enum(StrId::STR_FONT_FAMILY, &CrossPointSettings::fontFamily, {StrId::STR_NOTO_SANS}, "fontFamily",
                          StrId::STR_CAT_READER)
            .withTextSettings());
   // Placeholder: the selectable sizes depend on the active font family, so
@@ -133,13 +132,11 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
   emit(SettingInfo::Toggle(StrId::STR_HYPHENATION, &CrossPointSettings::hyphenationEnabled, "hyphenationEnabled",
                            StrId::STR_CAT_READER)
            .withTextSettings());
-  emit(SettingInfo::Enum(
-           StrId::STR_HYPHENATION_LANGUAGE, &CrossPointSettings::hyphenationLanguage,
-           {StrId::STR_HYPH_LANG_AUTO, StrId::STR_HYPH_LANG_EN, StrId::STR_HYPH_LANG_ID, StrId::STR_HYPH_LANG_DE,
-            StrId::STR_HYPH_LANG_ES, StrId::STR_HYPH_LANG_FI, StrId::STR_HYPH_LANG_FR, StrId::STR_HYPH_LANG_IT,
-            StrId::STR_HYPH_LANG_PL, StrId::STR_HYPH_LANG_PT, StrId::STR_HYPH_LANG_RU, StrId::STR_HYPH_LANG_SV,
-            StrId::STR_HYPH_LANG_UK},
-           "hyphenationLanguage", StrId::STR_CAT_READER)
+  emit(SettingInfo::Enum(StrId::STR_HYPHENATION_LANGUAGE, &CrossPointSettings::hyphenationLanguage,
+                         {StrId::STR_HYPH_LANG_AUTO, StrId::STR_HYPH_LANG_EN, StrId::STR_HYPH_LANG_ID, StrId::STR_HYPH_LANG_DE,
+                           StrId::STR_HYPH_LANG_ES, StrId::STR_HYPH_LANG_FI, StrId::STR_HYPH_LANG_FR,
+                           StrId::STR_HYPH_LANG_IT, StrId::STR_HYPH_LANG_PL, StrId::STR_HYPH_LANG_PT,
+                           StrId::STR_HYPH_LANG_RU, StrId::STR_HYPH_LANG_SV, StrId::STR_HYPH_LANG_UK}, "hyphenationLanguage", StrId::STR_CAT_READER)
            .withTextSettings());
   emit(SettingInfo::Toggle(StrId::STR_GUIDE_DOTS, &CrossPointSettings::guideDotsEnabled, "guideDotsEnabled",
                            StrId::STR_CAT_READER)
@@ -165,7 +162,8 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
                            StrId::STR_CAT_READER)
            .withTextSettings());
   emit(SettingInfo::Enum(StrId::STR_TEXT_DARKNESS, &CrossPointSettings::textDarkness,
-                         {StrId::STR_NORMAL, StrId::STR_DARK, StrId::STR_DARKER}, "textDarkness", StrId::STR_CAT_READER)
+                         {StrId::STR_NORMAL, StrId::STR_DARK, StrId::STR_DARKER}, "textDarkness",
+                         StrId::STR_CAT_READER)
            .withTextSettings());
   emit(SettingInfo::Enum(StrId::STR_EPUB_RENDER_MODE, &CrossPointSettings::epubRenderMode,
                          {StrId::STR_NORMAL, StrId::STR_RENDER_MODE_COMPAT, StrId::STR_RENDER_MODE_TEXT_ONLY},
@@ -180,8 +178,8 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
   emit(SettingInfo::Enum(StrId::STR_READER_MENU_STYLE, &CrossPointSettings::readerMenuStyle,
                          {StrId::STR_MENU_STYLE_LIST, StrId::STR_MENU_STYLE_TOOLBAR}, "readerMenuStyle",
                          StrId::STR_CAT_READER));
-  emit(SettingInfo::Toggle(StrId::STR_READING_STATS, &CrossPointSettings::readingStatsEnabled, "readingStatsEnabled",
-                           StrId::STR_CAT_READER));
+  emit(SettingInfo::Toggle(StrId::STR_READING_STATS, &CrossPointSettings::readingStatsEnabled,
+                           "readingStatsEnabled", StrId::STR_CAT_READER));
   emit(SettingInfo::Toggle(StrId::STR_SAVE_VOCABULARY_LOOKUPS, &CrossPointSettings::vocabularyHistoryEnabled,
                            "vocabularyHistoryEnabled", StrId::STR_CAT_READER));
   // --- Controls ---
@@ -209,10 +207,10 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
                              "touchReaderControls", StrId::STR_CAT_CONTROLS));
     emit(SettingInfo::Toggle(StrId::STR_DISABLE_TOUCHSCREEN, &CrossPointSettings::disableReaderTouchscreen,
                              "disableReaderTouchscreen", StrId::STR_CAT_CONTROLS));
-    emit(SettingInfo::Enum(
-        StrId::STR_WORD_HOLD_ACTION, &CrossPointSettings::wordHoldAction,
-        {StrId::STR_WORD_HOLD_SELECTION, StrId::STR_DICTIONARY, StrId::STR_BOOKMARK_OPTION, StrId::STR_NONE_OPT},
-        "wordHoldAction", StrId::STR_CAT_CONTROLS));
+    emit(SettingInfo::Enum(StrId::STR_WORD_HOLD_ACTION, &CrossPointSettings::wordHoldAction,
+                           {StrId::STR_WORD_HOLD_SELECTION, StrId::STR_DICTIONARY, StrId::STR_BOOKMARK_OPTION,
+                            StrId::STR_NONE_OPT},
+                           "wordHoldAction", StrId::STR_CAT_CONTROLS));
     emit(SettingInfo::Enum(StrId::STR_NEXT_PAGE_GESTURE, &CrossPointSettings::pageTurnGesture,
                            {StrId::STR_TAP_AND_SWIPE, StrId::STR_TAP_ONLY, StrId::STR_SWIPE_ONLY,
                             StrId::STR_INVERTED_TAP, StrId::STR_DISABLED},
@@ -222,48 +220,40 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
                             StrId::STR_INVERTED_TAP, StrId::STR_DISABLED},
                            "previousPageGesture", StrId::STR_CAT_CONTROLS));
     // Touch gestures (CrossInk port), default off/None.
-    emit(SettingInfo::Toggle(StrId::STR_PINCH_FONT_RESIZE, &CrossPointSettings::pinchFontResize, "pinchFontResize",
-                             StrId::STR_CAT_CONTROLS));
-    emit(SettingInfo::Enum(
-        StrId::STR_TWO_FINGER_SWIPE_UP, &CrossPointSettings::twoFingerSwipeUp,
-        {StrId::STR_NONE_OPT, StrId::STR_NEXT_CHAPTER, StrId::STR_PREV_CHAPTER, StrId::STR_FONT_SIZE_UP,
-         StrId::STR_FONT_SIZE_DOWN, StrId::STR_BOOKMARK_OPTION, StrId::STR_READER_MENU, StrId::STR_HOME_SHORTCUT},
-        "twoFingerSwipeUp", StrId::STR_CAT_CONTROLS));
-    emit(SettingInfo::Enum(
-        StrId::STR_TWO_FINGER_SWIPE_DOWN, &CrossPointSettings::twoFingerSwipeDown,
-        {StrId::STR_NONE_OPT, StrId::STR_NEXT_CHAPTER, StrId::STR_PREV_CHAPTER, StrId::STR_FONT_SIZE_UP,
-         StrId::STR_FONT_SIZE_DOWN, StrId::STR_BOOKMARK_OPTION, StrId::STR_READER_MENU, StrId::STR_HOME_SHORTCUT},
-        "twoFingerSwipeDown", StrId::STR_CAT_CONTROLS));
-    emit(SettingInfo::Enum(
-        StrId::STR_TWO_FINGER_SWIPE_LEFT, &CrossPointSettings::twoFingerSwipeLeft,
-        {StrId::STR_NONE_OPT, StrId::STR_NEXT_CHAPTER, StrId::STR_PREV_CHAPTER, StrId::STR_FONT_SIZE_UP,
-         StrId::STR_FONT_SIZE_DOWN, StrId::STR_BOOKMARK_OPTION, StrId::STR_READER_MENU, StrId::STR_HOME_SHORTCUT},
-        "twoFingerSwipeLeft", StrId::STR_CAT_CONTROLS));
-    emit(SettingInfo::Enum(
-        StrId::STR_TWO_FINGER_SWIPE_RIGHT, &CrossPointSettings::twoFingerSwipeRight,
-        {StrId::STR_NONE_OPT, StrId::STR_NEXT_CHAPTER, StrId::STR_PREV_CHAPTER, StrId::STR_FONT_SIZE_UP,
-         StrId::STR_FONT_SIZE_DOWN, StrId::STR_BOOKMARK_OPTION, StrId::STR_READER_MENU, StrId::STR_HOME_SHORTCUT},
-        "twoFingerSwipeRight", StrId::STR_CAT_CONTROLS));
-    emit(SettingInfo::Enum(
-        StrId::STR_EDGE_GESTURE_LEFT_UP, &CrossPointSettings::edgeGestureLeftUp,
-        {StrId::STR_NONE_OPT, StrId::STR_NEXT_CHAPTER, StrId::STR_PREV_CHAPTER, StrId::STR_FONT_SIZE_UP,
-         StrId::STR_FONT_SIZE_DOWN, StrId::STR_BOOKMARK_OPTION, StrId::STR_READER_MENU, StrId::STR_HOME_SHORTCUT},
-        "edgeGestureLeftUp", StrId::STR_CAT_CONTROLS));
-    emit(SettingInfo::Enum(
-        StrId::STR_EDGE_GESTURE_LEFT_DOWN, &CrossPointSettings::edgeGestureLeftDown,
-        {StrId::STR_NONE_OPT, StrId::STR_NEXT_CHAPTER, StrId::STR_PREV_CHAPTER, StrId::STR_FONT_SIZE_UP,
-         StrId::STR_FONT_SIZE_DOWN, StrId::STR_BOOKMARK_OPTION, StrId::STR_READER_MENU, StrId::STR_HOME_SHORTCUT},
-        "edgeGestureLeftDown", StrId::STR_CAT_CONTROLS));
-    emit(SettingInfo::Enum(
-        StrId::STR_EDGE_GESTURE_RIGHT_UP, &CrossPointSettings::edgeGestureRightUp,
-        {StrId::STR_NONE_OPT, StrId::STR_NEXT_CHAPTER, StrId::STR_PREV_CHAPTER, StrId::STR_FONT_SIZE_UP,
-         StrId::STR_FONT_SIZE_DOWN, StrId::STR_BOOKMARK_OPTION, StrId::STR_READER_MENU, StrId::STR_HOME_SHORTCUT},
-        "edgeGestureRightUp", StrId::STR_CAT_CONTROLS));
-    emit(SettingInfo::Enum(
-        StrId::STR_EDGE_GESTURE_RIGHT_DOWN, &CrossPointSettings::edgeGestureRightDown,
-        {StrId::STR_NONE_OPT, StrId::STR_NEXT_CHAPTER, StrId::STR_PREV_CHAPTER, StrId::STR_FONT_SIZE_UP,
-         StrId::STR_FONT_SIZE_DOWN, StrId::STR_BOOKMARK_OPTION, StrId::STR_READER_MENU, StrId::STR_HOME_SHORTCUT},
-        "edgeGestureRightDown", StrId::STR_CAT_CONTROLS));
+    emit(SettingInfo::Toggle(StrId::STR_PINCH_FONT_RESIZE, &CrossPointSettings::pinchFontResize,
+                             "pinchFontResize", StrId::STR_CAT_CONTROLS));
+    emit(SettingInfo::Enum(StrId::STR_TWO_FINGER_SWIPE_UP, &CrossPointSettings::twoFingerSwipeUp,
+                           {StrId::STR_NONE_OPT, StrId::STR_NEXT_CHAPTER, StrId::STR_PREV_CHAPTER, StrId::STR_FONT_SIZE_UP,
+                           StrId::STR_FONT_SIZE_DOWN, StrId::STR_BOOKMARK_OPTION, StrId::STR_READER_MENU,
+                           StrId::STR_HOME_SHORTCUT}, "twoFingerSwipeUp", StrId::STR_CAT_CONTROLS));
+    emit(SettingInfo::Enum(StrId::STR_TWO_FINGER_SWIPE_DOWN, &CrossPointSettings::twoFingerSwipeDown,
+                           {StrId::STR_NONE_OPT, StrId::STR_NEXT_CHAPTER, StrId::STR_PREV_CHAPTER, StrId::STR_FONT_SIZE_UP,
+                           StrId::STR_FONT_SIZE_DOWN, StrId::STR_BOOKMARK_OPTION, StrId::STR_READER_MENU,
+                           StrId::STR_HOME_SHORTCUT}, "twoFingerSwipeDown", StrId::STR_CAT_CONTROLS));
+    emit(SettingInfo::Enum(StrId::STR_TWO_FINGER_SWIPE_LEFT, &CrossPointSettings::twoFingerSwipeLeft,
+                           {StrId::STR_NONE_OPT, StrId::STR_NEXT_CHAPTER, StrId::STR_PREV_CHAPTER, StrId::STR_FONT_SIZE_UP,
+                           StrId::STR_FONT_SIZE_DOWN, StrId::STR_BOOKMARK_OPTION, StrId::STR_READER_MENU,
+                           StrId::STR_HOME_SHORTCUT}, "twoFingerSwipeLeft", StrId::STR_CAT_CONTROLS));
+    emit(SettingInfo::Enum(StrId::STR_TWO_FINGER_SWIPE_RIGHT, &CrossPointSettings::twoFingerSwipeRight,
+                           {StrId::STR_NONE_OPT, StrId::STR_NEXT_CHAPTER, StrId::STR_PREV_CHAPTER, StrId::STR_FONT_SIZE_UP,
+                           StrId::STR_FONT_SIZE_DOWN, StrId::STR_BOOKMARK_OPTION, StrId::STR_READER_MENU,
+                           StrId::STR_HOME_SHORTCUT}, "twoFingerSwipeRight", StrId::STR_CAT_CONTROLS));
+    emit(SettingInfo::Enum(StrId::STR_EDGE_GESTURE_LEFT_UP, &CrossPointSettings::edgeGestureLeftUp,
+                           {StrId::STR_NONE_OPT, StrId::STR_NEXT_CHAPTER, StrId::STR_PREV_CHAPTER, StrId::STR_FONT_SIZE_UP,
+                           StrId::STR_FONT_SIZE_DOWN, StrId::STR_BOOKMARK_OPTION, StrId::STR_READER_MENU,
+                           StrId::STR_HOME_SHORTCUT}, "edgeGestureLeftUp", StrId::STR_CAT_CONTROLS));
+    emit(SettingInfo::Enum(StrId::STR_EDGE_GESTURE_LEFT_DOWN, &CrossPointSettings::edgeGestureLeftDown,
+                           {StrId::STR_NONE_OPT, StrId::STR_NEXT_CHAPTER, StrId::STR_PREV_CHAPTER, StrId::STR_FONT_SIZE_UP,
+                           StrId::STR_FONT_SIZE_DOWN, StrId::STR_BOOKMARK_OPTION, StrId::STR_READER_MENU,
+                           StrId::STR_HOME_SHORTCUT}, "edgeGestureLeftDown", StrId::STR_CAT_CONTROLS));
+    emit(SettingInfo::Enum(StrId::STR_EDGE_GESTURE_RIGHT_UP, &CrossPointSettings::edgeGestureRightUp,
+                           {StrId::STR_NONE_OPT, StrId::STR_NEXT_CHAPTER, StrId::STR_PREV_CHAPTER, StrId::STR_FONT_SIZE_UP,
+                           StrId::STR_FONT_SIZE_DOWN, StrId::STR_BOOKMARK_OPTION, StrId::STR_READER_MENU,
+                           StrId::STR_HOME_SHORTCUT}, "edgeGestureRightUp", StrId::STR_CAT_CONTROLS));
+    emit(SettingInfo::Enum(StrId::STR_EDGE_GESTURE_RIGHT_DOWN, &CrossPointSettings::edgeGestureRightDown,
+                           {StrId::STR_NONE_OPT, StrId::STR_NEXT_CHAPTER, StrId::STR_PREV_CHAPTER, StrId::STR_FONT_SIZE_UP,
+                           StrId::STR_FONT_SIZE_DOWN, StrId::STR_BOOKMARK_OPTION, StrId::STR_READER_MENU,
+                           StrId::STR_HOME_SHORTCUT}, "edgeGestureRightDown", StrId::STR_CAT_CONTROLS));
   }
   // The reader-menu gesture choice only makes sense where the menu stays
   // reachable without the tap and the bottom edge is free (the capacitive
@@ -287,39 +277,32 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
   // Shortcut chords + Quick Actions slots (CrossInk port), default off.
   emit(SettingInfo::Enum(StrId::STR_POWER_UP_CHORD, &CrossPointSettings::powerUpChordAction,
                          {StrId::STR_NONE_OPT, StrId::STR_QUICK_LOCK, StrId::STR_QUICK_ACTIONS, StrId::STR_READER_MENU,
-                          StrId::STR_BOOKMARK_OPTION, StrId::STR_FORCE_REFRESH, StrId::STR_FRONTLIGHT,
-                          StrId::STR_NIGHT_MODE, StrId::STR_HOME_SHORTCUT, StrId::STR_SLEEP},
-                         "powerUpChordAction", StrId::STR_CAT_CONTROLS));
+                           StrId::STR_BOOKMARK_OPTION, StrId::STR_FORCE_REFRESH, StrId::STR_FRONTLIGHT,
+                           StrId::STR_NIGHT_MODE, StrId::STR_HOME_SHORTCUT, StrId::STR_SLEEP}, "powerUpChordAction", StrId::STR_CAT_CONTROLS));
   emit(SettingInfo::Enum(StrId::STR_UP_DOWN_CHORD, &CrossPointSettings::upDownChordAction,
                          {StrId::STR_NONE_OPT, StrId::STR_QUICK_LOCK, StrId::STR_QUICK_ACTIONS, StrId::STR_READER_MENU,
-                          StrId::STR_BOOKMARK_OPTION, StrId::STR_FORCE_REFRESH, StrId::STR_FRONTLIGHT,
-                          StrId::STR_NIGHT_MODE, StrId::STR_HOME_SHORTCUT, StrId::STR_SLEEP},
-                         "upDownChordAction", StrId::STR_CAT_CONTROLS));
+                           StrId::STR_BOOKMARK_OPTION, StrId::STR_FORCE_REFRESH, StrId::STR_FRONTLIGHT,
+                           StrId::STR_NIGHT_MODE, StrId::STR_HOME_SHORTCUT, StrId::STR_SLEEP}, "upDownChordAction", StrId::STR_CAT_CONTROLS));
   emit(SettingInfo::Enum(StrId::STR_QUICK_ACTION_1, &CrossPointSettings::quickAction1,
                          {StrId::STR_NONE_OPT, StrId::STR_QUICK_LOCK, StrId::STR_QUICK_ACTIONS, StrId::STR_READER_MENU,
-                          StrId::STR_BOOKMARK_OPTION, StrId::STR_FORCE_REFRESH, StrId::STR_FRONTLIGHT,
-                          StrId::STR_NIGHT_MODE, StrId::STR_HOME_SHORTCUT, StrId::STR_SLEEP},
-                         "quickAction1", StrId::STR_CAT_CONTROLS));
+                           StrId::STR_BOOKMARK_OPTION, StrId::STR_FORCE_REFRESH, StrId::STR_FRONTLIGHT,
+                           StrId::STR_NIGHT_MODE, StrId::STR_HOME_SHORTCUT, StrId::STR_SLEEP}, "quickAction1", StrId::STR_CAT_CONTROLS));
   emit(SettingInfo::Enum(StrId::STR_QUICK_ACTION_2, &CrossPointSettings::quickAction2,
                          {StrId::STR_NONE_OPT, StrId::STR_QUICK_LOCK, StrId::STR_QUICK_ACTIONS, StrId::STR_READER_MENU,
-                          StrId::STR_BOOKMARK_OPTION, StrId::STR_FORCE_REFRESH, StrId::STR_FRONTLIGHT,
-                          StrId::STR_NIGHT_MODE, StrId::STR_HOME_SHORTCUT, StrId::STR_SLEEP},
-                         "quickAction2", StrId::STR_CAT_CONTROLS));
+                           StrId::STR_BOOKMARK_OPTION, StrId::STR_FORCE_REFRESH, StrId::STR_FRONTLIGHT,
+                           StrId::STR_NIGHT_MODE, StrId::STR_HOME_SHORTCUT, StrId::STR_SLEEP}, "quickAction2", StrId::STR_CAT_CONTROLS));
   emit(SettingInfo::Enum(StrId::STR_QUICK_ACTION_3, &CrossPointSettings::quickAction3,
                          {StrId::STR_NONE_OPT, StrId::STR_QUICK_LOCK, StrId::STR_QUICK_ACTIONS, StrId::STR_READER_MENU,
-                          StrId::STR_BOOKMARK_OPTION, StrId::STR_FORCE_REFRESH, StrId::STR_FRONTLIGHT,
-                          StrId::STR_NIGHT_MODE, StrId::STR_HOME_SHORTCUT, StrId::STR_SLEEP},
-                         "quickAction3", StrId::STR_CAT_CONTROLS));
+                           StrId::STR_BOOKMARK_OPTION, StrId::STR_FORCE_REFRESH, StrId::STR_FRONTLIGHT,
+                           StrId::STR_NIGHT_MODE, StrId::STR_HOME_SHORTCUT, StrId::STR_SLEEP}, "quickAction3", StrId::STR_CAT_CONTROLS));
   emit(SettingInfo::Enum(StrId::STR_QUICK_ACTION_4, &CrossPointSettings::quickAction4,
                          {StrId::STR_NONE_OPT, StrId::STR_QUICK_LOCK, StrId::STR_QUICK_ACTIONS, StrId::STR_READER_MENU,
-                          StrId::STR_BOOKMARK_OPTION, StrId::STR_FORCE_REFRESH, StrId::STR_FRONTLIGHT,
-                          StrId::STR_NIGHT_MODE, StrId::STR_HOME_SHORTCUT, StrId::STR_SLEEP},
-                         "quickAction4", StrId::STR_CAT_CONTROLS));
+                           StrId::STR_BOOKMARK_OPTION, StrId::STR_FORCE_REFRESH, StrId::STR_FRONTLIGHT,
+                           StrId::STR_NIGHT_MODE, StrId::STR_HOME_SHORTCUT, StrId::STR_SLEEP}, "quickAction4", StrId::STR_CAT_CONTROLS));
   emit(SettingInfo::Enum(StrId::STR_QUICK_ACTION_5, &CrossPointSettings::quickAction5,
                          {StrId::STR_NONE_OPT, StrId::STR_QUICK_LOCK, StrId::STR_QUICK_ACTIONS, StrId::STR_READER_MENU,
-                          StrId::STR_BOOKMARK_OPTION, StrId::STR_FORCE_REFRESH, StrId::STR_FRONTLIGHT,
-                          StrId::STR_NIGHT_MODE, StrId::STR_HOME_SHORTCUT, StrId::STR_SLEEP},
-                         "quickAction5", StrId::STR_CAT_CONTROLS));
+                           StrId::STR_BOOKMARK_OPTION, StrId::STR_FORCE_REFRESH, StrId::STR_FRONTLIGHT,
+                           StrId::STR_NIGHT_MODE, StrId::STR_HOME_SHORTCUT, StrId::STR_SLEEP}, "quickAction5", StrId::STR_CAT_CONTROLS));
   emit(buildLongPressMenuSetting());
   if (CrossPointSettings::hasPowerDoubleClick()) emit(buildDoublePowerButtonSetting());
   emit(buildShortPowerButtonSetting());

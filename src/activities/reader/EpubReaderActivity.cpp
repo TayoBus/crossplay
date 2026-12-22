@@ -32,7 +32,6 @@
 #include "CrossPointSettings.h"
 #include "CrossPointState.h"
 #include "DictionaryWordSelectActivity.h"
-#include "Epub/PageList.h"
 #include "EpubReaderBookmarksActivity.h"
 #include "EpubReaderChapterSelectionActivity.h"
 #include "EpubReaderClippingListActivity.h"
@@ -59,14 +58,15 @@
 #include "clippings/ClippingsManager.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
-#include "util/BookmarkUtil.h"
-#include "util/ButtonNavigator.h"
+#include "Epub/PageList.h"
 #include "util/CrossInkPortCore.h"
 #include "util/DictionaryRegistry.h"
 #include "util/PerBookReaderSettings.h"
 #include "util/PublisherFonts.h"
-#include "util/ScreenshotUtil.h"
 #include "util/ShortcutChords.h"
+#include "util/BookmarkUtil.h"
+#include "util/ButtonNavigator.h"
+#include "util/ScreenshotUtil.h"
 
 namespace {
 // The X4 Pro and X4 Classic carry the X4's panel but sit outside isXteinkDevice()
@@ -681,8 +681,8 @@ void EpubReaderActivity::startClipSelection(const int initialX, const int initia
         vocabulary.seriesIndex = vocabularyMetadata->seriesIndex;
       }
       auto lookup = makeUniqueNoThrow<DictionaryWordSelectActivity>(
-          renderer, mappedInput, std::move(page), left + SETTINGS.screenMarginHorizontal,
-          top + SETTINGS.screenMarginVertical, clipping.text, std::move(vocabulary));
+          renderer, mappedInput, std::move(page), left + SETTINGS.screenMarginHorizontal, top + SETTINGS.screenMarginVertical,
+          clipping.text, std::move(vocabulary));
       if (!lookup) {
         LOG_ERR("CLIP", "OOM: dictionary lookup activity");
         requestUpdate();
@@ -2599,8 +2599,8 @@ int EpubReaderActivity::clippingAtPoint(const Page& page, const int x, const int
                                                  block->getBlockStyle().characterSpacing);
       if (width <= 0) continue;
       const uint16_t index = wordIndex++;
-      const Rect rect = clippingWordRect(renderer, fontId, line, i, top + SETTINGS.screenMarginVertical,
-                                         left + SETTINGS.screenMarginHorizontal, width);
+      const Rect rect =
+          clippingWordRect(renderer, fontId, line, i, top + SETTINGS.screenMarginVertical, left + SETTINGS.screenMarginHorizontal, width);
       if (x < rect.x || x >= rect.x + rect.width || y < rect.y || y >= rect.y + rect.height) continue;
       const auto range = block->wordSourceRange(i);
       for (size_t j = 0; j < CLIPPINGS.clippingCount(); ++j) {
@@ -2772,8 +2772,8 @@ void EpubReaderActivity::renderStatusBar() const {
           epub->calculateProgress(currentSpineIndex, 1.0f) - epub->calculateProgress(currentSpineIndex, 0.0f);
       remainingPages = crossinkport::bookRemainingPages(static_cast<int>(pageCount), chapterFraction, bookProgress);
     }
-    timeLeft =
-        crossinkport::timeLeftMinutes(remainingPages, readerSession.speedSeconds(), readerSession.speedSamples());
+    timeLeft = crossinkport::timeLeftMinutes(remainingPages, readerSession.speedSeconds(),
+                                             readerSession.speedSamples());
   }
 
   // Publisher/stable page numbers (CrossInk port). Publisher falls back
@@ -2785,7 +2785,8 @@ void EpubReaderActivity::renderStatusBar() const {
       if (!label.empty()) pageLabel = "p. " + label;
     }
     if (pageLabel.empty()) {
-      const size_t prevBytes = currentSpineIndex >= 1 ? epub->getCumulativeSpineItemSize(currentSpineIndex - 1) : 0;
+      const size_t prevBytes =
+          currentSpineIndex >= 1 ? epub->getCumulativeSpineItemSize(currentSpineIndex - 1) : 0;
       const size_t spineBytes = epub->getCumulativeSpineItemSize(currentSpineIndex) - prevBytes;
       const uint64_t offset = prevBytes + static_cast<uint64_t>(sectionChapterProg * spineBytes);
       const auto [page, total] = pagelist::stablePage(offset, epub->getBookSize());
@@ -2832,7 +2833,7 @@ std::string EpubReaderActivity::textRowName(int row) const {
 }
 
 std::string EpubReaderActivity::textRowValue(int row) const {
-  static constexpr StrId kFamily[] = {StrId::STR_NOTO_SANS, StrId::STR_LEXEND, StrId::STR_BITTER};
+  static constexpr StrId kFamily[] = {StrId::STR_NOTO_SANS};
   switch (row) {
     case 0:
       if (SETTINGS.sdFontFamilyName[0] != '\0') return SETTINGS.sdFontFamilyName;

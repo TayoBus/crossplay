@@ -130,14 +130,11 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   };
 
   // Font family options (built-in fonts only; SD card fonts use sdFontFamilyName)
-  enum FONT_FAMILY { NOTOSANS = 0, LEXEND = 1, BITTER = 2, FONT_FAMILY_COUNT };
+  enum FONT_FAMILY { NOTOSANS = 0, FONT_FAMILY_COUNT };
   static constexpr uint8_t LEGACY_NOTOSERIF = 0;
   // Persisted IDs stay stable even though the built-in menu now starts at zero.
   static constexpr uint8_t STORED_NOTOSANS = 1;
   static constexpr uint8_t LEGACY_OPENDYSLEXIC = 2;
-  // Lexend/Bitter built-ins (CrossInk port), appended persisted IDs.
-  static constexpr uint8_t STORED_LEXEND = 3;
-  static constexpr uint8_t STORED_BITTER = 4;
   static constexpr uint8_t BUILTIN_FONT_COUNT = FONT_FAMILY_COUNT;
   // Reader font size is a point size, not an enum slot — see fontPointSize.
   // Legacy 1.4-and-earlier files stored a 0..3 SMALL/MEDIUM/LARGE/EXTRA_LARGE
@@ -705,7 +702,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     bool showBattery = false;
     bool showBatteryPercent = false;
     bool showReadingSpeed = false;
-    uint8_t timeLeftMode = TIME_LEFT_HIDE;      // STATUS_BAR_TIME_LEFT
+    uint8_t timeLeftMode = TIME_LEFT_HIDE;  // STATUS_BAR_TIME_LEFT
     uint8_t clockMode = STATUS_BAR_CLOCK_HIDE;  // STATUS_BAR_CLOCK_MODE
     bool clock12h = false;
     uint8_t progressBarMode = HIDE_PROGRESS;  // STATUS_BAR_PROGRESS_BAR

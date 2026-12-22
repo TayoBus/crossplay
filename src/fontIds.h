@@ -5,14 +5,6 @@
 #define NOTOSANS_14_FONT_ID (-1413326613)
 #define NOTOSANS_16_FONT_ID (116566294)
 #define NOTOSANS_18_FONT_ID (-348426591)
-#define LEXEND_12_FONT_ID (194709622)
-#define LEXEND_14_FONT_ID (-1915175719)
-#define LEXEND_16_FONT_ID (191065212)
-#define LEXEND_18_FONT_ID (252867057)
-#define BITTER_12_FONT_ID (-654446462)
-#define BITTER_14_FONT_ID (-47118548)
-#define BITTER_16_FONT_ID (1153692308)
-#define BITTER_18_FONT_ID (452496719)
 #define UI_10_FONT_ID (1322569422)
 #define UI_12_FONT_ID (1831230762)
 #define SMALL_FONT_ID (-1769521860)
@@ -23,14 +15,6 @@ static_assert(NOTOSANS_12_FONT_ID != 0, "Font ID collision with sentinel");
 static_assert(NOTOSANS_14_FONT_ID != 0, "Font ID collision with sentinel");
 static_assert(NOTOSANS_16_FONT_ID != 0, "Font ID collision with sentinel");
 static_assert(NOTOSANS_18_FONT_ID != 0, "Font ID collision with sentinel");
-static_assert(LEXEND_12_FONT_ID != 0, "Font ID collision with sentinel");
-static_assert(LEXEND_14_FONT_ID != 0, "Font ID collision with sentinel");
-static_assert(LEXEND_16_FONT_ID != 0, "Font ID collision with sentinel");
-static_assert(LEXEND_18_FONT_ID != 0, "Font ID collision with sentinel");
-static_assert(BITTER_12_FONT_ID != 0, "Font ID collision with sentinel");
-static_assert(BITTER_14_FONT_ID != 0, "Font ID collision with sentinel");
-static_assert(BITTER_16_FONT_ID != 0, "Font ID collision with sentinel");
-static_assert(BITTER_18_FONT_ID != 0, "Font ID collision with sentinel");
 static_assert(UI_10_FONT_ID != 0, "Font ID collision with sentinel");
 static_assert(UI_12_FONT_ID != 0, "Font ID collision with sentinel");
 static_assert(SMALL_FONT_ID != 0, "Font ID collision with sentinel");

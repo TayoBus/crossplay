@@ -360,7 +360,10 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // are selectable; SdCardFontSystem::ensureLoaded() snaps this to the nearest
   // available size (and persists the snap) whenever the family changes.
   uint8_t fontPointSize = DEFAULT_FONT_POINT_SIZE;
-  uint8_t lineSpacing = LINE_SPACING_120;
+  uint8_t lineSpacing = LINE_SPACING_120;  // legacy enum, migration only
+  // Line spacing as a percent of font size (CrossInk port), 70-200.
+  // Default 120 matches the old LINE_SPACING_120 default.
+  uint8_t lineHeightPercent = 120;
   uint8_t paragraphAlignment = JUSTIFIED;
   // Auto-sleep timeout setting (default 10 minutes). Legacy sleepTimeout enum values are migration-only.
   uint8_t sleepTimeoutMinutes = 10;
@@ -372,7 +375,11 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   static constexpr uint8_t SCREEN_MARGIN_MIN = 5;
   static constexpr uint8_t SCREEN_MARGIN_MAX = 40;
   static constexpr uint8_t SCREEN_MARGIN_STEP = 5;
-  uint8_t screenMargin = SCREEN_MARGIN_MIN;
+  uint8_t screenMargin = SCREEN_MARGIN_MIN;  // legacy single margin, migration only
+  // Split reader margins (CrossInk port): top/bottom and left/right.
+  // Seeded from the legacy single margin on first load.
+  uint8_t screenMarginVertical = SCREEN_MARGIN_MIN;
+  uint8_t screenMarginHorizontal = SCREEN_MARGIN_MIN;
   // OPDS download destination folder ("" = SD root). Global; edited from the
   // OPDS server list. Persisted via a category-less SettingInfo::String in
   // SettingsList.h, so it stays out of the on-device Settings screen.

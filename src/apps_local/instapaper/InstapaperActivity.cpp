@@ -1400,7 +1400,7 @@ void InstapaperActivity::render(RenderLock&&) {
     }
 
     case Phase::Reading: {
-      const int16_t margin = static_cast<int16_t>(std::max<int>(8, SETTINGS.screenMargin));
+      const int16_t margin = static_cast<int16_t>(std::max<int>(8, SETTINGS.screenMarginHorizontal));
       const fui::Rect body = instapaperui::readerBody(device, margin);
       const int16_t lineHeight = target.lineHeight(tokens.bodyText.font);
       visibleLines_ = fui::textAreaVisibleLines(body, lineHeight);

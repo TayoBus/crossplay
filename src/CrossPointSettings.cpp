@@ -17,6 +17,7 @@
 #include "ReaderLineSpacing.h"
 #include "SettingsList.h"
 #include "fontIds.h"
+#include "util/CrossInkPortCore.h"
 #include "util/ParagraphIndentMigration.h"
 #include "util/PluginLocations.h"
 
@@ -238,10 +239,33 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc) {
     sleepTimeoutMinutes = sleepTimeoutEnumToMinutes(legacyValue);
     needsResave = true;
   }
-  // "lineSpacing" saves predate the 1.0 option: Tight/Normal/Wide/Extra Wide (0..3) become 1.1..1.45.
-  if (doc["lineHeight"].isNull() && doc["lineSpacing"].is<uint8_t>()) {
-    const int legacyValue = doc["lineSpacing"].as<uint8_t>();
-    lineSpacing = legacyValue + 1 < LINE_COMPRESSION_COUNT ? static_cast<uint8_t>(legacyValue + 1) : LINE_SPACING_120;
+  // Line spacing percent (CrossInk port). Older saves hold the enum slot
+  // under "lineHeight"; even older "lineSpacing" saves predate the 1.0
+  // option, so Tight/Normal/Wide/Extra Wide (0..3) shift up one slot first.
+  if (doc["lineHeightPercent"].isNull()) {
+    int slot = LINE_SPACING_120;
+    if (doc["lineHeight"].is<uint8_t>()) {
+      slot = doc["lineHeight"].as<uint8_t>();
+    } else if (doc["lineSpacing"].is<uint8_t>()) {
+      const int legacyValue = doc["lineSpacing"].as<uint8_t>();
+      slot = legacyValue + 1 < LINE_COMPRESSION_COUNT ? legacyValue + 1 : LINE_SPACING_120;
+    }
+    lineSpacing = static_cast<uint8_t>(slot < LINE_COMPRESSION_COUNT ? slot : LINE_SPACING_120);
+    lineHeightPercent = static_cast<uint8_t>(crossinkport::legacyLineHeightPercent(lineSpacing));
+    needsResave = true;
+  }
+  // Split margins (CrossInk port): seed both axes from the legacy single
+  // "screenMargin" when the split keys are absent.
+  if (doc["screenMarginVertical"].isNull() || doc["screenMarginHorizontal"].isNull()) {
+    const int legacy = doc["screenMargin"].is<uint8_t>() ? doc["screenMargin"].as<uint8_t>() : SCREEN_MARGIN_MIN;
+    screenMarginVertical = static_cast<uint8_t>(crossinkport::migratedMargin(
+        doc["screenMarginVertical"].is<uint8_t>(),
+        doc["screenMarginVertical"].is<uint8_t>() ? doc["screenMarginVertical"].as<uint8_t>() : 0, legacy,
+        SCREEN_MARGIN_MIN, SCREEN_MARGIN_MAX));
+    screenMarginHorizontal = static_cast<uint8_t>(crossinkport::migratedMargin(
+        doc["screenMarginHorizontal"].is<uint8_t>(),
+        doc["screenMarginHorizontal"].is<uint8_t>() ? doc["screenMarginHorizontal"].as<uint8_t>() : 0, legacy,
+        SCREEN_MARGIN_MIN, SCREEN_MARGIN_MAX));
     needsResave = true;
   }
   // Front button remap — managed by RemapFrontButtons sub-activity, not in SettingsList.
@@ -374,7 +398,7 @@ ReaderRenderSpec CrossPointSettings::readerRenderSpec(const uint16_t viewportWid
 }
 
 float CrossPointSettings::getReaderLineCompression() const {
-  return LINE_SPACING_MULTIPLIERS[lineSpacing < LINE_COMPRESSION_COUNT ? lineSpacing : LINE_SPACING_120];
+  return crossinkport::clampLineHeightPercent(lineHeightPercent) / 100.0f;
 }
 
 unsigned long CrossPointSettings::getSleepTimeoutMs() const {

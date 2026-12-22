@@ -49,4 +49,31 @@ inline int coverGridIndexAt(int x, int y, int gridX, int gridY, int gridW, int g
   return index < bookCount ? index : -1;
 }
 
+// --- Margin split + line spacing percent --------------------------------
+inline constexpr int kLineHeightPercentMin = 70;
+inline constexpr int kLineHeightPercentMax = 200;
+inline constexpr int kLineHeightPercentStep = 5;
+
+inline int clampLineHeightPercent(int percent) {
+  if (percent < kLineHeightPercentMin) return kLineHeightPercentMin;
+  if (percent > kLineHeightPercentMax) return kLineHeightPercentMax;
+  return percent;
+}
+
+// Legacy LINE_COMPRESSION enum slot -> percent (100/110/120/130/145/160/175).
+inline int legacyLineHeightPercent(int enumSlot) {
+  static constexpr int kPercents[] = {100, 110, 120, 130, 145, 160, 175};
+  if (enumSlot < 0 || enumSlot >= 7) return 120;
+  return kPercents[enumSlot];
+}
+
+// Split-margin migration: a saved split value wins; otherwise the legacy
+// single margin seeds both axes. Result clamped to the margin range.
+inline int migratedMargin(bool hasSplit, int splitValue, int legacyValue, int marginMin, int marginMax) {
+  const int value = hasSplit ? splitValue : legacyValue;
+  if (value < marginMin) return marginMin;
+  if (value > marginMax) return marginMax;
+  return value;
+}
+
 }  // namespace crossinkport

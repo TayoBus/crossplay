@@ -27,8 +27,8 @@ constexpr StrId TAB_NAME_IDS[] = {StrId::STR_FONT, StrId::STR_SIZE, StrId::STR_L
 
 constexpr StrId LAYOUT_ROW_NAME_IDS[] = {
     StrId::STR_LINE_SPACING,          StrId::STR_WORD_SPACING, StrId::STR_CHARACTER_SPACING, StrId::STR_EXTRA_SPACING,
-    StrId::STR_PARAGRAPH_INDENTATION, StrId::STR_ALIGNMENT,    StrId::STR_SCREEN_MARGIN,
-    StrId::STR_RULED_LINES};
+    StrId::STR_PARAGRAPH_INDENTATION, StrId::STR_ALIGNMENT,    StrId::STR_SCREEN_MARGIN_VERTICAL,
+    StrId::STR_SCREEN_MARGIN_HORIZONTAL, StrId::STR_RULED_LINES};
 constexpr StrId STYLE_ROW_NAME_IDS[] = {StrId::STR_FOCUS_READING,
                                         StrId::STR_HYPHENATION_NO_PREVIEW,
                                         StrId::STR_EMBEDDED_STYLE_NO_PREVIEW,
@@ -407,9 +407,9 @@ void TextSettingsActivity::confirmLayoutRow(int row) {
       break;
     }
     case LayoutRow::LineSpacing:
-      optionPopup_.show(StrId::STR_LINE_SPACING, LINE_SPACING_IDS, static_cast<int>(std::size(LINE_SPACING_IDS)),
-                        SETTINGS.lineSpacing, [](int idx) {
-                          SETTINGS.lineSpacing = static_cast<uint8_t>(idx);
+      optionPopup_.show(StrId::STR_LINE_SPACING, lineHeightPercentOptions(),
+                        lineHeightPercentIndex(SETTINGS.lineHeightPercent), [](int idx) {
+                          SETTINGS.lineHeightPercent = static_cast<uint8_t>(lineHeightPercentForIndex(idx));
                           SETTINGS.saveToFile();
                         });
       requestUpdate();
@@ -441,15 +441,24 @@ void TextSettingsActivity::confirmLayoutRow(int row) {
                         });
       requestUpdate();
       break;
-    case LayoutRow::ScreenMargin: {
+    case LayoutRow::ScreenMarginVertical:
+    case LayoutRow::ScreenMarginHorizontal: {
+      const bool vertical = static_cast<LayoutRow>(row) == LayoutRow::ScreenMarginVertical;
       std::vector<std::string> options;
       options.reserve((MARGIN_MAX - MARGIN_MIN) / MARGIN_STEP + 1);
       for (int m = MARGIN_MIN; m <= MARGIN_MAX; m += MARGIN_STEP) options.push_back(std::to_string(m));
-      const int cur = (std::clamp<int>(SETTINGS.screenMargin, MARGIN_MIN, MARGIN_MAX) - MARGIN_MIN) / MARGIN_STEP;
-      optionPopup_.show(StrId::STR_SCREEN_MARGIN, options, cur, [](int idx) {
-        SETTINGS.screenMargin = static_cast<uint8_t>(MARGIN_MIN + idx * MARGIN_STEP);
-        SETTINGS.saveToFile();
-      });
+      const int current = vertical ? SETTINGS.screenMarginVertical : SETTINGS.screenMarginHorizontal;
+      const int cur = (std::clamp<int>(current, MARGIN_MIN, MARGIN_MAX) - MARGIN_MIN) / MARGIN_STEP;
+      optionPopup_.show(vertical ? StrId::STR_SCREEN_MARGIN_VERTICAL : StrId::STR_SCREEN_MARGIN_HORIZONTAL, options,
+                        cur, [vertical](int idx) {
+                          const auto value = static_cast<uint8_t>(MARGIN_MIN + idx * MARGIN_STEP);
+                          if (vertical) {
+                            SETTINGS.screenMarginVertical = value;
+                          } else {
+                            SETTINGS.screenMarginHorizontal = value;
+                          }
+                          SETTINGS.saveToFile();
+                        });
       requestUpdate();
       break;
     }
@@ -471,10 +480,8 @@ void TextSettingsActivity::confirmLayoutRow(int row) {
 
 std::string TextSettingsActivity::layoutValueText(int row) const {
   switch (static_cast<LayoutRow>(row)) {
-    case LayoutRow::LineSpacing: {
-      const uint8_t v = SETTINGS.lineSpacing;
-      return I18N.get(LINE_SPACING_IDS[v < std::size(LINE_SPACING_IDS) ? v : CrossPointSettings::LINE_SPACING_120]);
-    }
+    case LayoutRow::LineSpacing:
+      return std::to_string(SETTINGS.lineHeightPercent) + "%";
     case LayoutRow::ParaIndentation: {
       const int spaces = std::clamp<int>(SETTINGS.paragraphIndentSpaces, 0, 5);
       return spaces == 0 ? tr(STR_STATE_OFF) : std::to_string(spaces);
@@ -490,8 +497,10 @@ std::string TextSettingsActivity::layoutValueText(int row) const {
       return v < std::size(CHARACTER_SPACING_IDS) ? I18N.get(CHARACTER_SPACING_IDS[v])
                                                   : I18N.get(StrId::STR_SPACING_ZERO);
     }
-    case LayoutRow::ScreenMargin:
-      return std::to_string(SETTINGS.screenMargin);
+    case LayoutRow::ScreenMarginVertical:
+      return std::to_string(SETTINGS.screenMarginVertical);
+    case LayoutRow::ScreenMarginHorizontal:
+      return std::to_string(SETTINGS.screenMarginHorizontal);
     case LayoutRow::RuledLines: {
       static constexpr StrId RULED_IDS[] = {StrId::STR_STATE_OFF, StrId::STR_LIGHT, StrId::STR_PROGRESS_BAR_MEDIUM,
                                             StrId::STR_DARK};

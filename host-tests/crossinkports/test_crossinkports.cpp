@@ -41,6 +41,21 @@ int main() {
   assert(coverGridIndexAt(299, 199, 0, 0, 300, 200, 3, 2, 4) == -1);
   assert(coverGridIndexAt(10, 10, 0, 0, 0, 200, 3, 2, 7) == -1);
 
+  // Line spacing percent: clamp 70-200, legacy enum migration.
+  assert(clampLineHeightPercent(50) == 70);
+  assert(clampLineHeightPercent(120) == 120);
+  assert(clampLineHeightPercent(250) == 200);
+  assert(legacyLineHeightPercent(0) == 100);
+  assert(legacyLineHeightPercent(2) == 120);
+  assert(legacyLineHeightPercent(6) == 175);
+  assert(legacyLineHeightPercent(99) == 120);
+  assert(legacyLineHeightPercent(-1) == 120);
+  // Margin split migration: split wins, legacy seeds, range clamped.
+  assert(migratedMargin(true, 20, 5, 5, 40) == 20);
+  assert(migratedMargin(false, 0, 15, 5, 40) == 15);
+  assert(migratedMargin(false, 0, 100, 5, 40) == 40);
+  assert(migratedMargin(true, 1, 15, 5, 40) == 5);
+
   std::printf("crossinkports: all ok\n");
   return 0;
 }

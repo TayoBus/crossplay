@@ -53,6 +53,7 @@
 #include "apps_local/live/LiveEngine.h"
 #include "apps_local/powerprobe/PowerProbe.h"
 #include "network/DualBootUpdate.h"
+#include "util/DarkModeSchedule.h"
 
 // How long the device sleeps before waking itself, in microseconds. 0 means
 // only the power button ends a sleep, which is how every build has behaved
@@ -1347,6 +1348,19 @@ void loop() {
 
   // After the exclusive-storage return: it saves settings to the SD card.
   handleSlideSwitch();
+
+  // Dark Mode Schedule: repaint when the window boundary passes while the
+  // device sits idle on a page (render() applies the polarity itself).
+  if (SETTINGS.darkModeScheduleEnabled) {
+    static unsigned long lastScheduleCheckMs = 0;
+    static int lastScheduleInverted = -1;
+    if (millis() - lastScheduleCheckMs >= 30000) {
+      lastScheduleCheckMs = millis();
+      const int inverted = effectiveScreenInverted() ? 1 : 0;
+      if (lastScheduleInverted >= 0 && inverted != lastScheduleInverted) activityManager.requestUpdate();
+      lastScheduleInverted = inverted;
+    }
+  }
   halTiltSensor.update(SETTINGS.tiltPageTurn, SETTINGS.orientation, activityManager.isReaderActivity());
 
   // Under the render lock, so a step never overlaps the themes' gauge reads.

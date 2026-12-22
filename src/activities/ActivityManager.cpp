@@ -32,6 +32,7 @@
 #include "settings/OpdsServerListActivity.h"
 #include "settings/SettingsListActivity.h"
 #include "util/BmpViewerActivity.h"
+#include "util/DarkModeSchedule.h"
 #include "util/FrontlightPanelActivity.h"
 #include "util/FullScreenMessageActivity.h"
 
@@ -146,7 +147,8 @@ void ActivityManager::renderTaskLoop() {
       HalPowerManager::Lock powerLock;  // Ensure we don't go into low-power mode while rendering
       // Night mode is a global output polarity applied to every activity.
       // The sleep screen forces normal polarity itself (SleepActivity).
-      display.setInverted(SETTINGS.screenInverted != 0);
+      // The Dark Mode Schedule window overrides the manual toggle while on.
+      display.setInverted(effectiveScreenInverted());
       // Stamp what a tap on the play surface will mean in the frame about to
       // be built, before render() blocks in displayBuffer(). Taken here rather
       // than inside each render() so a new screen cannot forget it; a no-op

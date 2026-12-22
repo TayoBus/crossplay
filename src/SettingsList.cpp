@@ -72,6 +72,12 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
   // applies it to every activity), so it lives in the Display category.
   emit(SettingInfo::Toggle(StrId::STR_NIGHT_MODE, &CrossPointSettings::screenInverted, "screenInverted",
                            StrId::STR_CAT_DISPLAY));
+  emit(SettingInfo::Toggle(StrId::STR_DARK_MODE_SCHEDULE, &CrossPointSettings::darkModeScheduleEnabled,
+                           "darkModeScheduleEnabled", StrId::STR_CAT_DISPLAY));
+  emit(SettingInfo::Value(StrId::STR_DARK_MODE_START_HOUR, &CrossPointSettings::darkModeScheduleStartHour, {0, 23, 1},
+                          "darkModeScheduleStartHour", StrId::STR_CAT_DISPLAY));
+  emit(SettingInfo::Value(StrId::STR_DARK_MODE_END_HOUR, &CrossPointSettings::darkModeScheduleEndHour, {0, 23, 1},
+                          "darkModeScheduleEndHour", StrId::STR_CAT_DISPLAY));
 
   // --- Reader ---
   // Built-in font-family entry. Replaced per-call with a registry-aware

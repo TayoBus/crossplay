@@ -282,6 +282,12 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Night mode: inverted output polarity, applied to every activity per
   // render by ActivityManager. The sleep screen opts out itself.
   uint8_t screenInverted = 0;
+  // Dark Mode Schedule (CrossInk port): while on and the RTC is available,
+  // the window [startHour, endHour) local time decides the polarity instead
+  // of screenInverted. Default off; equal hours mean no window.
+  uint8_t darkModeScheduleEnabled = 0;
+  uint8_t darkModeScheduleStartHour = 19;
+  uint8_t darkModeScheduleEndHour = 7;
   // Sleep screen cover mode settings
   uint8_t sleepScreenCoverMode = FIT;
   // Sleep screen cover filter

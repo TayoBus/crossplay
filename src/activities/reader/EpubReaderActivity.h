@@ -229,6 +229,10 @@ class EpubReaderActivity final : public ReaderActivity {
   void renderContents(std::unique_ptr<Page> page, int orientedMarginTop, int orientedMarginRight,
                       int orientedMarginBottom, int orientedMarginLeft);
   void drawClippingHighlights(const Page& page, int fontId, int orientedMarginTop, int orientedMarginLeft) const;
+  // Ruled Lines (CrossInk port): dotted rule under each text line, drawn on
+  // the B/W base after the page so AA/grayscale passes leave it alone.
+  void drawRuledLines(const Page& page, int fontId, int orientedMarginTop, int orientedMarginLeft,
+                      int orientedMarginRight) const;
   void renderStatusBar() const;
   void applyOrientation(uint8_t orientation);
   void applyInitialOrientation() override;

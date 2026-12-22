@@ -27,6 +27,13 @@ int main() {
   assert(effectiveInverted(false, true, true, 20 * 60, 19, 7));
   assert(!effectiveInverted(true, true, true, 12 * 60, 19, 7));
 
+  // Ruled Lines dot pitch: Light sparse, Dark dense, off/invalid none.
+  assert(ruledLineStep(0) == 0);
+  assert(ruledLineStep(1) == 4);
+  assert(ruledLineStep(2) == 2);
+  assert(ruledLineStep(3) == 1);
+  assert(ruledLineStep(4) == 0);
+
   std::printf("crossinkports: all ok\n");
   return 0;
 }

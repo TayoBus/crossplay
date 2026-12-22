@@ -58,6 +58,7 @@
 #include "clippings/ClippingsManager.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+#include "util/CrossInkPortCore.h"
 #include "util/BookmarkUtil.h"
 #include "util/ButtonNavigator.h"
 #include "util/ScreenshotUtil.h"
@@ -2220,6 +2221,7 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
 
   drawClippingHighlights(*page, fontId, orientedMarginTop, orientedMarginLeft);
   page->render(renderer, fontId, orientedMarginLeft, orientedMarginTop);
+  drawRuledLines(*page, fontId, orientedMarginTop, orientedMarginLeft, orientedMarginRight);
   renderStatusBar();
   const auto tBwRender = millis();
 
@@ -2537,6 +2539,26 @@ void EpubReaderActivity::drawClippingHighlights(const Page& page, const int font
   }
   LOG_DBG("CLIP", "Highlight pass: chapter_clips=%u highlighted_words=%u time=%lums",
           static_cast<unsigned>(chapterClippings), static_cast<unsigned>(highlightedWords), millis() - started);
+}
+
+void EpubReaderActivity::drawRuledLines(const Page& page, const int fontId, const int orientedMarginTop,
+                                        const int orientedMarginLeft, const int orientedMarginRight) const {
+  const int step = crossinkport::ruledLineStep(SETTINGS.ruledLines);
+  if (step == 0 || renderer.getRenderMode() != GfxRenderer::BW) return;
+  const int left = orientedMarginLeft;
+  const int right = renderer.getScreenWidth() - orientedMarginRight;
+  if (right <= left) return;
+  const int rowHeight = std::max(1, renderer.getLineHeight(fontId, SETTINGS.getReaderLineCompression()));
+  for (const auto& element : page.elements) {
+    if (!element || element->getTag() != TAG_PageLine) continue;
+    const auto& line = static_cast<const PageLine&>(*element);
+    if (!line.getBlock() || line.getBlock()->wordCount() == 0) continue;
+    // yPos is the row top; the rule sits at the row's bottom edge, clear of
+    // the baseline and descenders at normal line spacing.
+    const int y = orientedMarginTop + line.yPos + rowHeight - 2;
+    if (y < 0 || y >= renderer.getScreenHeight()) continue;
+    for (int x = left; x < right; x += step) renderer.drawPixel(x, y);
+  }
 }
 
 void EpubReaderActivity::renderStatusBar() const {

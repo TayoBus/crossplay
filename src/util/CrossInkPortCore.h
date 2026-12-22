@@ -25,4 +25,12 @@ inline bool effectiveInverted(bool manual, bool scheduleEnabled, bool clockOk, i
   return darkScheduleActive(minuteOfDay, startHour * 60, endHour * 60);
 }
 
+// --- Ruled Lines --------------------------------------------------------
+// Dot pitch per level (1 Light, 2 Medium, 3 Dark): denser dots read as a
+// darker rule on a 1-bit panel. 0 = off / invalid.
+inline int ruledLineStep(int level) {
+  if (level < 1 || level > 3) return 0;
+  return 1 << (3 - level);
+}
+
 }  // namespace crossinkport

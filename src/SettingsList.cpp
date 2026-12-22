@@ -125,6 +125,10 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
   emit(SettingInfo::Toggle(StrId::STR_GUIDE_DOTS, &CrossPointSettings::guideDotsEnabled, "guideDotsEnabled",
                            StrId::STR_CAT_READER)
            .withTextSettings());
+  emit(SettingInfo::Enum(StrId::STR_RULED_LINES, &CrossPointSettings::ruledLines,
+                         {StrId::STR_STATE_OFF, StrId::STR_LIGHT, StrId::STR_PROGRESS_BAR_MEDIUM, StrId::STR_DARK},
+                         "ruledLines", StrId::STR_CAT_READER)
+           .withTextSettings());
   emit(SettingInfo::Toggle(StrId::STR_FORCE_PARAGRAPH_INDENTS, &CrossPointSettings::forceParagraphIndents,
                            "forceParagraphIndents", StrId::STR_CAT_READER)
            .withTextSettings());

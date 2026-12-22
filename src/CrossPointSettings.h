@@ -406,6 +406,9 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t focusReadingEnabled = 0;
   // Guide Dots - places a middle dot between words to guide the eye (CrossInk port)
   uint8_t guideDotsEnabled = 0;
+  // Ruled Lines (CrossInk port): dotted notebook rule under each text line.
+  // 0 = off (default), 1 = Light, 2 = Medium, 3 = Dark.
+  uint8_t ruledLines = 0;
   // Force Paragraph Indents - indent every paragraph even when indentation is
   // set to 0, so books without paragraph breaks do not render as walls of text
   uint8_t forceParagraphIndents = 0;

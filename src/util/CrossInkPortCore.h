@@ -152,7 +152,6 @@ inline bool quickLockUnlocks(bool locked, int lockedByChord, int firedChord) {
   return locked && firedChord == lockedByChord;
 }
 
-
 // --- Embedded publisher fonts -------------------------------------------
 // One @font-face rule from a book's CSS. style: 0 regular, 1 bold,
 // 2 italic, 3 bold-italic (TtfEpdFont style roles).
@@ -306,7 +305,6 @@ inline bool publisherFontExtensionOk(const std::string& href) {
   return ends(".ttf") || ends(".otf");
 }
 
-
 // --- Touch gestures -----------------------------------------------------
 // Edge gesture: a mostly-vertical swipe starting in the left/right edge
 // band. Returns 0 none, 1 left-up, 2 left-down, 3 right-up, 4 right-down
@@ -371,8 +369,7 @@ inline int dictionaryFallbackIndex(bool chosenResolves, int installedCount) {
 // Normal keeps the user's choices; Compatibility/Text Only force the
 // robust subset. The spec signature keys the section cache, so switching
 // modes rebuilds layout instead of reusing a broken one.
-inline void renderModeOverrides(int mode, bool embeddedStyle, int imageRendering, bool& outEmbedded,
-                                int& outImage) {
+inline void renderModeOverrides(int mode, bool embeddedStyle, int imageRendering, bool& outEmbedded, int& outImage) {
   outEmbedded = embeddedStyle;
   outImage = imageRendering;
   if (mode == 1) {
@@ -412,8 +409,8 @@ inline uint8_t touchCalScaleStep(int percent) {
 
 // Apply calibration to a logical touch point: scale about the centre,
 // then offset. Identity at the default steps.
-inline void calibrateTouchPoint(int& x, int& y, int width, int height, int offsetXStep, int offsetYStep,
-                                int scaleXStep, int scaleYStep) {
+inline void calibrateTouchPoint(int& x, int& y, int width, int height, int offsetXStep, int offsetYStep, int scaleXStep,
+                                int scaleYStep) {
   const int cx = width / 2;
   const int cy = height / 2;
   x = cx + (x - cx) * touchCalScalePercent(scaleXStep) / 100 + touchCalOffsetPx(offsetXStep);
@@ -431,8 +428,8 @@ struct TouchCalibration {
 // current calibration: the residual folds into the current values, so
 // recalibrating converges instead of compounding.
 inline TouchCalibration solveTouchCalibration(const int targetX[4], const int targetY[4], const int measuredX[4],
-                                              const int measuredY[4], int curOffsetX, int curOffsetY,
-                                              int curScaleX, int curScaleY) {
+                                              const int measuredY[4], int curOffsetX, int curOffsetY, int curScaleX,
+                                              int curScaleY) {
   int residualX = 0, residualY = 0;
   for (int i = 0; i < 4; i++) {
     residualX += targetX[i] - measuredX[i];

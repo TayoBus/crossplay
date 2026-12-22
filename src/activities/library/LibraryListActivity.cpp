@@ -695,8 +695,8 @@ void LibraryListActivity::applyFilter() {
   if (!filtersActive()) return;
 
   const std::string needle = library::fold(query);
-  const bool pathFilters = SETTINGS.libraryFormatFilter != 0 || SETTINGS.libraryGenreFilter[0] != '\0' ||
-                           SETTINGS.libraryHideFinished != 0;
+  const bool pathFilters =
+      SETTINGS.libraryFormatFilter != 0 || SETTINGS.libraryGenreFilter[0] != '\0' || SETTINGS.libraryHideFinished != 0;
   const int total = static_cast<int>(index.bookCount());
   if (total <= 0) return;
 

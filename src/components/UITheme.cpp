@@ -81,10 +81,9 @@ void UITheme::setTheme(CrossPointSettings::UI_THEME type) {
     case CrossPointSettings::UI_THEME::EDITORIAL:
     case CrossPointSettings::UI_THEME::STATS:
     case CrossPointSettings::UI_THEME::POSTER: {
-      const auto kind = type == CrossPointSettings::UI_THEME::EDITORIAL
-                            ? DashboardVariantTheme::Kind::Editorial
-                            : type == CrossPointSettings::UI_THEME::STATS ? DashboardVariantTheme::Kind::Stats
-                                                                           : DashboardVariantTheme::Kind::Poster;
+      const auto kind = type == CrossPointSettings::UI_THEME::EDITORIAL ? DashboardVariantTheme::Kind::Editorial
+                        : type == CrossPointSettings::UI_THEME::STATS   ? DashboardVariantTheme::Kind::Stats
+                                                                        : DashboardVariantTheme::Kind::Poster;
       currentTheme = std::make_unique<DashboardVariantTheme>(kind);
       currentMetrics = &DashboardVariantMetrics::values;
       LOG_DBG("UI", "Using Dashboard variant theme %d", static_cast<int>(kind));

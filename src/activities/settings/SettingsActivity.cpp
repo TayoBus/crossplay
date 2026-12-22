@@ -5,6 +5,8 @@
 #include <GfxRenderer.h>
 #include <HalClock.h>
 #include <HalDisplay.h>
+#include <HalGPIO.h>
+#include <HalPowerManager.h>
 #include <LibraryBuilder.h>
 #include <Logging.h>
 #include <Memory.h>
@@ -32,9 +34,8 @@
 #include "MappedInputManager.h"
 #include "OpdsServerListActivity.h"
 #include "OtaUpdateActivity.h"
-#include "SdCardFontSystem.h"
 #include "ScreenCalibrationActivity.h"
-#include "activities/util/KeyboardEntryActivity.h"
+#include "SdCardFontSystem.h"
 #include "SdFirmwareUpdateActivity.h"
 #include "SettingsList.h"
 #include "SilentRestart.h"
@@ -42,16 +43,14 @@
 #include "TextSettingsActivity.h"
 #include "activities/network/WifiSelectionActivity.h"
 #include "activities/util/IntervalSelectionActivity.h"
+#include "activities/util/KeyboardEntryActivity.h"
+#include "apps_local/readingstats/ReadingStatsLog.h"
 #include "components/UITheme.h"
 #include "components/UIThemeTokens.h"
 #include "components/UiAppHelpers.h"
 #include "fontIds.h"
-#include "apps_local/readingstats/ReadingStatsLog.h"
 #include "network/OtaBootSwitch.h"
 #include "util/PluginEvents.h"
-#include <HalGPIO.h>
-#include <HalPowerManager.h>
-
 #include "util/SupportExport.h"
 #include "util/UiFallbackFont.h"
 
@@ -611,8 +610,7 @@ void SettingsActivity::toggleSelectedSetting() {
       }
       case SettingAction::ExportSupport: {
         RenderLock lock;
-        const bool ok =
-            support_export::exportSupportJson(powerManager.getBatteryPercentage(), gpio.isUsbConnected());
+        const bool ok = support_export::exportSupportJson(powerManager.getBatteryPercentage(), gpio.isUsbConnected());
         GUI.drawPopup(renderer, I18N.get(ok ? StrId::STR_SUPPORT_EXPORT_DONE : StrId::STR_SUPPORT_EXPORT_FAILED));
         delay(1200);
         requestUpdate();

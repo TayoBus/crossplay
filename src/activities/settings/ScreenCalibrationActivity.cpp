@@ -30,11 +30,11 @@ void ScreenCalibrationActivity::finishCalibration() {
   int targetX[4];
   int targetY[4];
   for (int i = 0; i < 4; i++) targetFor(i, targetX[i], targetY[i]);
-  const auto solved = crossinkport::solveTouchCalibration(
-      targetX, targetY, measuredX_, measuredY_, crossinkport::touchCalOffsetPx(SETTINGS.touchCalOffsetX),
-      crossinkport::touchCalOffsetPx(SETTINGS.touchCalOffsetY),
-      crossinkport::touchCalScalePercent(SETTINGS.touchCalScaleX),
-      crossinkport::touchCalScalePercent(SETTINGS.touchCalScaleY));
+  const auto solved = crossinkport::solveTouchCalibration(targetX, targetY, measuredX_, measuredY_,
+                                                          crossinkport::touchCalOffsetPx(SETTINGS.touchCalOffsetX),
+                                                          crossinkport::touchCalOffsetPx(SETTINGS.touchCalOffsetY),
+                                                          crossinkport::touchCalScalePercent(SETTINGS.touchCalScaleX),
+                                                          crossinkport::touchCalScalePercent(SETTINGS.touchCalScaleY));
   SETTINGS.touchCalOffsetX = solved.offsetXStep;
   SETTINGS.touchCalOffsetY = solved.offsetYStep;
   SETTINGS.touchCalScaleX = solved.scaleXStep;
@@ -42,8 +42,7 @@ void ScreenCalibrationActivity::finishCalibration() {
   SETTINGS.saveToFile();
   LOG_INF("CAL", "Touch calibration saved: offset %d/%d px, scale %d/%d%%",
           crossinkport::touchCalOffsetPx(solved.offsetXStep), crossinkport::touchCalOffsetPx(solved.offsetYStep),
-          crossinkport::touchCalScalePercent(solved.scaleXStep),
-          crossinkport::touchCalScalePercent(solved.scaleYStep));
+          crossinkport::touchCalScalePercent(solved.scaleXStep), crossinkport::touchCalScalePercent(solved.scaleYStep));
   done_ = true;
   requestUpdate();
 }
@@ -77,8 +76,7 @@ void ScreenCalibrationActivity::render(RenderLock&&) {
   const int pageWidth = renderer.getScreenWidth();
   const int pageHeight = renderer.getScreenHeight();
   renderer.clearScreen();
-  GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight},
-                 tr(STR_SCREEN_CALIBRATION));
+  GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, tr(STR_SCREEN_CALIBRATION));
   if (done_) {
     renderer.drawCenteredText(UI_12_FONT_ID, pageHeight / 2, tr(STR_CALIBRATION_SAVED), true, EpdFontFamily::BOLD);
   } else {

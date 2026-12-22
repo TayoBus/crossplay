@@ -20,7 +20,8 @@ constexpr int kCornerRadius = 6;
 }  // namespace
 
 int LyraCarouselTheme::homeCoverThumbHeight(const GfxRenderer& renderer) const {
-  const int tileWidth = (renderer.getScreenWidth() - 2 * LyraCarouselMetrics::values.contentSidePadding) / kVisibleCovers;
+  const int tileWidth =
+      (renderer.getScreenWidth() - 2 * LyraCarouselMetrics::values.contentSidePadding) / kVisibleCovers;
   return std::max(LyraCarouselMetrics::values.homeCoverHeight, (tileWidth - 2 * kPadding) * 5 / 3 + 2);
 }
 
@@ -82,10 +83,9 @@ void LyraCarouselTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect,
       renderer.fillRoundedRect(tileX, tileY, tileWidth, kPadding, kCornerRadius, true, true, false, false,
                                Color::LightGray);
       renderer.fillRectDither(tileX, tileY + kPadding, kPadding, coverHeight, Color::LightGray);
-      renderer.fillRectDither(tileX + tileWidth - kPadding, tileY + kPadding, kPadding, coverHeight,
-                              Color::LightGray);
-      renderer.fillRoundedRect(tileX, tileY + coverHeight + kPadding, tileWidth, titleBoxHeight, kCornerRadius,
-                               false, false, true, true, Color::LightGray);
+      renderer.fillRectDither(tileX + tileWidth - kPadding, tileY + kPadding, kPadding, coverHeight, Color::LightGray);
+      renderer.fillRoundedRect(tileX, tileY + coverHeight + kPadding, tileWidth, titleBoxHeight, kCornerRadius, false,
+                               false, true, true, Color::LightGray);
     }
     int currentY = tileY + coverHeight + kPadding + 5;
     for (const auto& line : titleLines) {

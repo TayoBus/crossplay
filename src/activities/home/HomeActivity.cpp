@@ -27,10 +27,10 @@
 #include "OpdsServerStore.h"
 #include "RecentBooksStore.h"
 #include "components/UITheme.h"
+#include "fontIds.h"
 #include "util/BookCacheUtils.h"
 #include "util/CrossInkPortCore.h"
 #include "util/FinishedBooksStore.h"
-#include "fontIds.h"
 
 // --- fork-local seam ---------------------------------------------------
 // How many rows indexToMenuItem() walks. Never the recent books, in any theme,
@@ -408,8 +408,10 @@ void HomeActivity::loop() {
       (swipe == MappedInputManager::SwipeDir::Left || swipe == MappedInputManager::SwipeDir::Right)) {
     const int bookCount = static_cast<int>(recentBooks.size());
     int idx = selectorIndex;
-    if (idx < 0 || idx >= bookCount) idx = swipe == MappedInputManager::SwipeDir::Left ? 0 : bookCount - 1;
-    else idx = (idx + bookCount + (swipe == MappedInputManager::SwipeDir::Left ? 1 : -1)) % bookCount;
+    if (idx < 0 || idx >= bookCount)
+      idx = swipe == MappedInputManager::SwipeDir::Left ? 0 : bookCount - 1;
+    else
+      idx = (idx + bookCount + (swipe == MappedInputManager::SwipeDir::Left ? 1 : -1)) % bookCount;
     selectorIndex = idx;
     requestUpdate();
     return;

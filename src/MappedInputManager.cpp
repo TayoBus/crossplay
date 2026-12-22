@@ -462,8 +462,8 @@ MappedInputManager::SwipeDir MappedInputManager::wasTwoFingerSwipe() const {
 int MappedInputManager::wasEdgeGesture() const {
   int sx = 0, sy = 0, ex = 0, ey = 0;
   if (!decodeSwipe(sx, sy, ex, ey)) return 0;
-  const int gesture = crossinkport::edgeGestureClassify(sx, sy, ex, ey, renderer.getScreenWidth(),
-                                                        renderer.getScreenHeight());
+  const int gesture =
+      crossinkport::edgeGestureClassify(sx, sy, ex, ey, renderer.getScreenWidth(), renderer.getScreenHeight());
   if (gesture != 0) rememberTouchHeldTime();
   return gesture;
 }
@@ -489,7 +489,7 @@ bool MappedInputManager::wasBackGesture() const {
     int tapX = 0;
     int tapY = 0;
     renderer.tapToLogical(nx, ny, tapX, tapY);
-  applyCalibration(renderer, tapX, tapY);
+    applyCalibration(renderer, tapX, tapY);
     if (HeaderBackTapTarget::contains(tapX, tapY)) {
       rememberTouchHeldTime();
       return true;

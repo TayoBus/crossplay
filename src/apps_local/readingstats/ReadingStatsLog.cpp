@@ -151,9 +151,8 @@ void recordSession(const std::string& bookPath, const std::string& title, const 
     if (Storage.openFileForAppend(kTag, kSpeedPath, speedFile)) {
       HalByteFile bytes(speedFile);
       if (appendRecord(bytes, speedBytes, kSpeedSize)) {
-        LOG_INF(kTag, "speed words=%lu secs=%lu samples=%u wpm=%lu book=%08lx",
-                static_cast<unsigned long>(speed.words), static_cast<unsigned long>(speed.seconds),
-                static_cast<unsigned>(speed.samples),
+        LOG_INF(kTag, "speed words=%lu secs=%lu samples=%u wpm=%lu book=%08lx", static_cast<unsigned long>(speed.words),
+                static_cast<unsigned long>(speed.seconds), static_cast<unsigned>(speed.samples),
                 static_cast<unsigned long>(wordsPerMinute(speed.words, speed.seconds, speed.samples)),
                 static_cast<unsigned long>(book));
       }
@@ -271,7 +270,6 @@ HomeStats loadHomeStats(const std::string& bookPath) {
   }
   return stats;
 }
-
 
 namespace {
 // One stats file and its backup twin under /crosspoint-backup/.

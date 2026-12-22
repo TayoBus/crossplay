@@ -60,9 +60,9 @@ int main() {
   assert(migratedMargin(true, 1, 15, 5, 40) == 5);
 
   // Time Left: pace from eligible pages, gated like WPM, rounds up.
-  assert(timeLeftMinutes(10, 300, 5) == 10);   // 60s/page x 10 pages
-  assert(timeLeftMinutes(1, 90, 3) == 1);      // 30s -> 1 min minimum
-  assert(timeLeftMinutes(10, 300, 2) == 0);    // not enough samples
+  assert(timeLeftMinutes(10, 300, 5) == 10);  // 60s/page x 10 pages
+  assert(timeLeftMinutes(1, 90, 3) == 1);     // 30s -> 1 min minimum
+  assert(timeLeftMinutes(10, 300, 2) == 0);   // not enough samples
   assert(timeLeftMinutes(0, 300, 5) == 0);
   assert(timeLeftMinutes(10, 0, 5) == 0);
   // Book remaining pages from chapter share + progress.
@@ -159,13 +159,13 @@ int main() {
   }
 
   // Edge gestures: vertical edge swipes only.
-  assert(edgeGestureClassify(10, 600, 20, 300, 800, 1000) == 1);   // left-up
-  assert(edgeGestureClassify(10, 300, 20, 600, 800, 1000) == 2);   // left-down
-  assert(edgeGestureClassify(790, 600, 780, 300, 800, 1000) == 3); // right-up
-  assert(edgeGestureClassify(790, 300, 780, 600, 800, 1000) == 4); // right-down
-  assert(edgeGestureClassify(400, 600, 400, 300, 800, 1000) == 0); // mid-screen
-  assert(edgeGestureClassify(10, 500, 300, 450, 800, 1000) == 0);  // horizontal (Back/page)
-  assert(edgeGestureClassify(10, 500, 15, 470, 800, 1000) == 0);   // too short
+  assert(edgeGestureClassify(10, 600, 20, 300, 800, 1000) == 1);    // left-up
+  assert(edgeGestureClassify(10, 300, 20, 600, 800, 1000) == 2);    // left-down
+  assert(edgeGestureClassify(790, 600, 780, 300, 800, 1000) == 3);  // right-up
+  assert(edgeGestureClassify(790, 300, 780, 600, 800, 1000) == 4);  // right-down
+  assert(edgeGestureClassify(400, 600, 400, 300, 800, 1000) == 0);  // mid-screen
+  assert(edgeGestureClassify(10, 500, 300, 450, 800, 1000) == 0);   // horizontal (Back/page)
+  assert(edgeGestureClassify(10, 500, 15, 470, 800, 1000) == 0);    // too short
   // Font size stepping clamps at the ends.
   {
     const uint8_t sizes[] = {12, 14, 16, 18};
@@ -253,7 +253,7 @@ int main() {
     assert(x == 110 && y == 190);
   }
   {
-    // Taps land 10px right and 5px low, spans correct: offset -10/+5... 
+    // Taps land 10px right and 5px low, spans correct: offset -10/+5...
     const int tx[4] = {80, 720, 720, 80};
     const int ty[4] = {100, 100, 900, 900};
     const int mx[4] = {90, 730, 730, 90};
@@ -286,8 +286,8 @@ int main() {
   assert(carouselWindowStart(1, 7, 3) == 0);
   assert(carouselWindowStart(2, 7, 3) == 1);
   assert(carouselWindowStart(6, 7, 3) == 4);
-  assert(carouselWindowStart(9, 7, 3) == 4);   // menu row: last window
-  assert(carouselWindowStart(1, 2, 3) == 0);   // fewer books than slots
+  assert(carouselWindowStart(9, 7, 3) == 4);  // menu row: last window
+  assert(carouselWindowStart(1, 2, 3) == 0);  // fewer books than slots
   assert(carouselWindowStart(0, 0, 3) == 0);
 
   std::printf("crossinkports: all ok\n");

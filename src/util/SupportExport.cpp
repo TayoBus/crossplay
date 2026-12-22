@@ -65,8 +65,7 @@ void batteryLogTick(const uint16_t percent, const bool usbConnected) {
   if (needHeader) len += snprintf(line + len, sizeof(line) - len, "epoch,uptime_s,percent,usb\n");
   const time_t epoch = time(nullptr);
   len += snprintf(line + len, sizeof(line) - len, "%lld,%lu,%u,%d\n",
-                  static_cast<long long>(epoch > 1577836800 ? epoch : 0), now / 1000UL, percent,
-                  usbConnected ? 1 : 0);
+                  static_cast<long long>(epoch > 1577836800 ? epoch : 0), now / 1000UL, percent, usbConnected ? 1 : 0);
   file.write(reinterpret_cast<const uint8_t*>(line), static_cast<size_t>(len));
 }
 
@@ -91,40 +90,41 @@ bool exportSupportJson(const uint16_t batteryPercent, const bool usbConnected) {
       const size_t end = contents.find_last_not_of("\r\n");
       if (end != std::string::npos) {
         const size_t start = contents.rfind('\n', end);
-        lastRow = contents.substr(start == std::string::npos ? 0 : start + 1, end - (start == std::string::npos ? 0 : start));
+        lastRow =
+            contents.substr(start == std::string::npos ? 0 : start + 1, end - (start == std::string::npos ? 0 : start));
       }
     }
   }
 
   char json[1024];
-  const int len = snprintf(
-      json, sizeof(json),
-      "{\n"
-      "  \"device\": \"%s\",\n"
-      "  \"firmware\": \"%s\",\n"
-      "  \"buildCommit\": \"%s\",\n"
-      "  \"buildDate\": \"%s\",\n"
-      "  \"batteryPercent\": %u,\n"
-      "  \"usbConnected\": %s,\n"
-      "  \"freeHeap\": %u,\n"
-      "  \"uptimeSeconds\": %lu,\n"
-      "  \"settings\": {\n"
-      "    \"uiTheme\": %u,\n"
-      "    \"fontFamily\": %u,\n"
-      "    \"fontSize\": %u,\n"
-      "    \"textDarkness\": %u,\n"
-      "    \"pageNumberMode\": %u,\n"
-      "    \"batteryLogging\": %u,\n"
-      "    \"readingStatsEnabled\": %u\n"
-      "  },\n"
-      "  \"batteryLog\": {\"path\": \"%s\", \"rows\": %d, \"lastRow\": \"%s\"}\n"
-      "}\n",
-      jsonEscape(BoardConfig::ACTIVE.name).c_str(), jsonEscape(CROSSPOINT_VERSION).c_str(),
-      jsonEscape(CROSSPLAY_BUILD_COMMIT).c_str(), jsonEscape(CROSSPLAY_BUILD_DATE).c_str(), batteryPercent,
-      usbConnected ? "true" : "false", static_cast<unsigned>(ESP.getFreeHeap()), millis() / 1000UL,
-      SETTINGS.uiTheme, SETTINGS.fontFamily, SETTINGS.fontPointSize, SETTINGS.textDarkness, SETTINGS.pageNumberMode,
-      SETTINGS.batteryLogging, SETTINGS.readingStatsEnabled, kBatteryLogPath, logLines > 0 ? logLines - 1 : 0,
-      jsonEscape(lastRow.c_str()).c_str());
+  const int len =
+      snprintf(json, sizeof(json),
+               "{\n"
+               "  \"device\": \"%s\",\n"
+               "  \"firmware\": \"%s\",\n"
+               "  \"buildCommit\": \"%s\",\n"
+               "  \"buildDate\": \"%s\",\n"
+               "  \"batteryPercent\": %u,\n"
+               "  \"usbConnected\": %s,\n"
+               "  \"freeHeap\": %u,\n"
+               "  \"uptimeSeconds\": %lu,\n"
+               "  \"settings\": {\n"
+               "    \"uiTheme\": %u,\n"
+               "    \"fontFamily\": %u,\n"
+               "    \"fontSize\": %u,\n"
+               "    \"textDarkness\": %u,\n"
+               "    \"pageNumberMode\": %u,\n"
+               "    \"batteryLogging\": %u,\n"
+               "    \"readingStatsEnabled\": %u\n"
+               "  },\n"
+               "  \"batteryLog\": {\"path\": \"%s\", \"rows\": %d, \"lastRow\": \"%s\"}\n"
+               "}\n",
+               jsonEscape(BoardConfig::ACTIVE.name).c_str(), jsonEscape(CROSSPOINT_VERSION).c_str(),
+               jsonEscape(CROSSPLAY_BUILD_COMMIT).c_str(), jsonEscape(CROSSPLAY_BUILD_DATE).c_str(), batteryPercent,
+               usbConnected ? "true" : "false", static_cast<unsigned>(ESP.getFreeHeap()), millis() / 1000UL,
+               SETTINGS.uiTheme, SETTINGS.fontFamily, SETTINGS.fontPointSize, SETTINGS.textDarkness,
+               SETTINGS.pageNumberMode, SETTINGS.batteryLogging, SETTINGS.readingStatsEnabled, kBatteryLogPath,
+               logLines > 0 ? logLines - 1 : 0, jsonEscape(lastRow.c_str()).c_str());
   if (len <= 0 || len >= static_cast<int>(sizeof(json))) return false;
   HalFile file;
   if (!Storage.openFileForWrite(kTag, "/crosspoint-support.json", file)) {

@@ -11,10 +11,12 @@
 #include <esp_mac.h>
 
 #include <cstdio>
+#include <cstring>
 
 #include "MappedInputManager.h"
 #include "activities/RenderLock.h"
 #include "components/UITheme.h"
+#include "util/BookCacheUtils.h"
 
 namespace fui = freeink::ui;
 
@@ -37,6 +39,7 @@ enum MenuItem {
   ITEM_SD_SIZE,
   ITEM_SD_USED,
   ITEM_SD_FREE,
+  ITEM_BOOK_CACHE,
   ITEM_DISPLAY,
   ITEM_RESOLUTION,
   ITEM_TOUCH,
@@ -54,7 +57,8 @@ enum MenuItem {
 // identical on every unit.
 const char* const menuNames[AboutActivity::ITEM_COUNT] = {
     "Device",      "Firmware",           "Build",      "Chip",  "Flash",      "SD Size", "SD Used",
-    "SD Free",     "Display Controller", "Resolution", "Touch", "Frontlight", "RTC",     "Tilt Sensor (IMU)",
+    "SD Free",     "Book Cache",         "Display Controller", "Resolution", "Touch", "Frontlight", "RTC",
+    "Tilt Sensor (IMU)",
     "MAC Address",
 #if FREEINK_DEVICE_EEGO_A4
     "UID",
@@ -73,6 +77,44 @@ std::string formatBytes(const uint64_t bytes) {
     snprintf(buf, sizeof(buf), "%u MB", static_cast<unsigned>((bytes + MIB / 2) / MIB));
   }
   return buf;
+}
+
+// Recursive size of one cache directory (sections/ sits one level down;
+// the depth cap only guards against a corrupt or cyclic card).
+uint64_t directoryBytes(HalFile& dir, const int depth) {
+  uint64_t total = 0;
+  for (auto entry = dir.openNextFile(); entry; entry = dir.openNextFile()) {
+    if (entry.isDirectory()) {
+      if (depth < 4) total += directoryBytes(entry, depth + 1);
+    } else {
+      total += entry.fileSize64();
+    }
+    entry.close();
+  }
+  return total;
+}
+
+// Total reading-cache footprint: the same epub_/txt_/xtc_ directories
+// Clear Reading Cache removes, plus any legacy book_ folders.
+bool bookCacheTotals(uint64_t& bytes, unsigned& count) {
+  bytes = 0;
+  count = 0;
+  auto root = Storage.open("/.crosspoint");
+  if (!root || !root.isDirectory()) {
+    if (root) root.close();
+    return false;
+  }
+  char name[128];
+  for (auto entry = root.openNextFile(); entry; entry = root.openNextFile()) {
+    entry.getName(name, sizeof(name));
+    if (entry.isDirectory() && (isBookCacheDirectoryName(name) || strncmp(name, "book_", 5) == 0)) {
+      count++;
+      bytes += directoryBytes(entry, 0);
+    }
+    entry.close();
+  }
+  root.close();
+  return true;
 }
 
 // Chip part numbers, not user prose — deliberately untranslated.
@@ -190,6 +232,15 @@ void AboutActivity::onEnter() {
     rowValues_[ITEM_SD_FREE] = formatBytes(sdUsed <= sdTotal ? sdTotal - sdUsed : 0);
   } else {
     rowValues_[ITEM_SD_USED] = rowValues_[ITEM_SD_FREE] = "Error.";
+  }
+  uint64_t cacheBytes = 0;
+  unsigned cacheCount = 0;
+  if (bookCacheTotals(cacheBytes, cacheCount)) {
+    char cacheBuf[48];
+    snprintf(cacheBuf, sizeof(cacheBuf), "%s (%u books)", formatBytes(cacheBytes).c_str(), cacheCount);
+    rowValues_[ITEM_BOOK_CACHE] = cacheBuf;
+  } else {
+    rowValues_[ITEM_BOOK_CACHE] = "Error.";
   }
 }
 

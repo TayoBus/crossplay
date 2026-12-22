@@ -281,6 +281,15 @@ int main() {
   assert(!libraryPathMatchesFilters("/Fantasy/Book.epub", 0, "", true, true));
   assert(libraryPathMatchesFilters("/Fantasy/Book.epub", 0, "", true, false));
 
+  // Lyra Carousel window.
+  assert(carouselWindowStart(0, 7, 3) == 0);
+  assert(carouselWindowStart(1, 7, 3) == 0);
+  assert(carouselWindowStart(2, 7, 3) == 1);
+  assert(carouselWindowStart(6, 7, 3) == 4);
+  assert(carouselWindowStart(9, 7, 3) == 4);   // menu row: last window
+  assert(carouselWindowStart(1, 2, 3) == 0);   // fewer books than slots
+  assert(carouselWindowStart(0, 0, 3) == 0);
+
   std::printf("crossinkports: all ok\n");
   return 0;
 }

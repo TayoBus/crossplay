@@ -512,4 +512,18 @@ inline bool libraryPathMatchesFilters(const char* path, int format, const char* 
   return true;
 }
 
+// --- Lyra Carousel -------------------------------------------------------
+// First visible index of a `visible`-wide window over `count` books that
+// keeps `selector` in view, centred when possible. A selector past the
+// books (home menu rows) pins the window to the last books.
+inline int carouselWindowStart(int selector, int count, int visible) {
+  if (count <= visible || visible <= 0) return 0;
+  if (selector < 0) selector = 0;
+  if (selector > count - 1) selector = count - 1;
+  int start = selector - visible / 2;
+  if (start < 0) start = 0;
+  if (start > count - visible) start = count - visible;
+  return start;
+}
+
 }  // namespace crossinkport

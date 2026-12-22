@@ -28,6 +28,7 @@
 #include "RecentBooksStore.h"
 #include "components/UITheme.h"
 #include "util/BookCacheUtils.h"
+#include "util/CrossInkPortCore.h"
 #include "util/FinishedBooksStore.h"
 #include "fontIds.h"
 
@@ -402,6 +403,17 @@ void HomeActivity::loop() {
   }
 
   const auto swipe = mappedInput.wasSwipe();
+  // Lyra Carousel (CrossInk port): horizontal swipes walk the books.
+  if (SETTINGS.uiTheme == CrossPointSettings::LYRA_CAROUSEL && !recentBooks.empty() &&
+      (swipe == MappedInputManager::SwipeDir::Left || swipe == MappedInputManager::SwipeDir::Right)) {
+    const int bookCount = static_cast<int>(recentBooks.size());
+    int idx = selectorIndex;
+    if (idx < 0 || idx >= bookCount) idx = swipe == MappedInputManager::SwipeDir::Left ? 0 : bookCount - 1;
+    else idx = (idx + bookCount + (swipe == MappedInputManager::SwipeDir::Left ? 1 : -1)) % bookCount;
+    selectorIndex = idx;
+    requestUpdate();
+    return;
+  }
   if (swipe == MappedInputManager::SwipeDir::Up) {
     selectorIndex = ButtonNavigator::nextIndex(selectorIndex, menuCount);
     requestUpdate();
@@ -479,8 +491,13 @@ void HomeActivity::loop() {
   // screen-relative getScreenWidth()/contentSidePadding here offset the touch
   // targets from the drawn covers by content.x on bezel-inset panels (EEGO A4).
   const Rect content = UITheme::getInstance().getContentArea(renderer);
-  const int coverColumnCount = std::max(1, metrics.homeRecentBooksCount);
-  const int recentCount = std::min(static_cast<int>(recentBooks.size()), coverColumnCount);
+  // Lyra Carousel draws a 3-cover window over up to 7 books; touch
+  // columns map through the same window the theme draws.
+  const bool carousel = SETTINGS.uiTheme == CrossPointSettings::LYRA_CAROUSEL;
+  const int carouselWindow =
+      carousel ? crossinkport::carouselWindowStart(selectorIndex, static_cast<int>(recentBooks.size()), 3) : 0;
+  const int coverColumnCount = carousel ? 3 : std::max(1, metrics.homeRecentBooksCount);
+  const int recentCount = std::min(static_cast<int>(recentBooks.size()) - carouselWindow, coverColumnCount);
   const int coverColumnWidth = (content.width - 2 * metrics.contentSidePadding) / coverColumnCount;
   {
     int holdX = 0;
@@ -489,9 +506,9 @@ void HomeActivity::loop() {
         holdY < coverBottomDrawn) {
       const int col = (holdX - (content.x + metrics.contentSidePadding)) / std::max(1, coverColumnWidth);
       if (col >= 0 && col < recentCount) {
-        selectorIndex = col;
+        selectorIndex = carouselWindow + col;
         haptic_feedback::touchAction();
-        showBookMenu(col);
+        showBookMenu(carouselWindow + col);
         return;
       }
     }
@@ -501,12 +518,14 @@ void HomeActivity::loop() {
                                                recentCount, metrics.homeTopPadding, coverBottomDrawn, coverColumnWidth);
   if (coverTouch != MappedInputManager::RowTouch::None) {
     if (coverTouch == MappedInputManager::RowTouch::Down) {
-      if (selectorIndex != touchedBook) {
+      // Carousel: selecting on Down would slide the window before the
+      // release, so the release column would map to another book.
+      if (!carousel && selectorIndex != touchedBook) {
         selectorIndex = touchedBook;
         requestUpdate();
       }
     } else {
-      selectorIndex = touchedBook;
+      selectorIndex = carouselWindow + touchedBook;
       haptic_feedback::touchAction();
       activateSelection();
     }

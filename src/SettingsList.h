@@ -292,6 +292,7 @@ inline std::vector<std::pair<StrId, uint8_t>> homeThemeOptions() {
   options.push_back({StrId::STR_THEME_EDITORIAL, CrossPointSettings::EDITORIAL});
   options.push_back({StrId::STR_THEME_STATS, CrossPointSettings::STATS});
   options.push_back({StrId::STR_THEME_POSTER, CrossPointSettings::POSTER});
+  options.push_back({StrId::STR_THEME_LYRA_CAROUSEL, CrossPointSettings::LYRA_CAROUSEL});
   return options;
 }
 

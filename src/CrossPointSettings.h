@@ -236,7 +236,8 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     // Dashboard variants, appended so saved values keep theirs.
     EDITORIAL = 7,
     STATS = 8,
-    POSTER = 9
+    POSTER = 9,
+    LYRA_CAROUSEL = 10
   };
 
   // Image rendering in EPUB reader. IMAGES_DISPLAY_BW lays images out like

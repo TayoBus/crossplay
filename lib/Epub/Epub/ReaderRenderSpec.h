@@ -21,6 +21,9 @@ struct ReaderRenderSpec {
   uint16_t viewportWidth = 0;
   uint16_t viewportHeight = 0;
   bool hyphenationEnabled = false;
+  // Hyphenation language pack index (0 = book language). Part of the
+  // cache key: the same book hyphenates differently per pack.
+  uint8_t hyphenationLanguage = 0;
   bool embeddedStyle = true;
   uint8_t imageRendering = 0;
   bool focusReadingEnabled = false;
@@ -48,6 +51,7 @@ inline uint32_t readerRenderSpecSignature(const ReaderRenderSpec& spec) {
   mix(spec.viewportWidth);
   mix(spec.viewportHeight);
   mix(spec.hyphenationEnabled);
+  mix(spec.hyphenationLanguage);
   mix(spec.embeddedStyle);
   mix(spec.imageRendering);
   mix(spec.focusReadingEnabled);

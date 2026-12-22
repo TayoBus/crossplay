@@ -7,10 +7,12 @@
 #include <vector>
 
 #include "HyphenationCommon.h"
+#include "IndonesianHyphenation.h"
 #include "LanguageHyphenator.h"
 #include "LanguageRegistry.h"
 
 const LanguageHyphenator* Hyphenator::cachedHyphenator_ = nullptr;
+bool Hyphenator::cachedIndonesian_ = false;
 
 namespace {
 
@@ -24,7 +26,8 @@ struct Iso639Mapping {
 };
 static constexpr Iso639Mapping kIso639Mappings[] = {{"eng", "en"}, {"fra", "fr"}, {"fre", "fr"}, {"deu", "de"},
                                                     {"ger", "de"}, {"rus", "ru"}, {"spa", "es"}, {"ita", "it"},
-                                                    {"ukr", "uk"}, {"swe", "sv"}, {"fin", "fi"}};
+                                                    {"ukr", "uk"}, {"swe", "sv"}, {"fin", "fi"}, {"ind", "id"},
+                                                    {"pol", "pl"}, {"por", "pt"}};
 
 // Maps a BCP-47 or ISO 639-2 language tag to a language-specific hyphenator.
 const LanguageHyphenator* hyphenatorForLanguage(const std::string& langTag) {
@@ -49,6 +52,23 @@ const LanguageHyphenator* hyphenatorForLanguage(const std::string& langTag) {
   }
 
   return getLanguageHyphenatorForPrimaryTag(primary);
+}
+
+bool isIndonesianTag(const std::string& langTag) {
+  std::string primary;
+  for (char c : langTag) {
+    if (c == '-' || c == '_') break;
+    if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+    primary.push_back(c);
+  }
+  return primary == "id" || primary == "ind";
+}
+
+std::vector<size_t> indonesianSegmentIndexes(const std::vector<CodepointInfo>& segment) {
+  std::vector<uint32_t> cps;
+  cps.reserve(segment.size());
+  for (const auto& cp : segment) cps.push_back(cp.value);
+  return indonesian_hyphenation::breakIndexes(cps);
 }
 
 // Maps a codepoint index back to its byte offset inside the source word.
@@ -84,8 +104,9 @@ std::vector<Hyphenator::BreakInfo> buildExplicitBreakInfos(const std::vector<Cod
 
 bool isSegmentSeparator(const uint32_t cp) { return isExplicitHyphen(cp) || isApostrophe(cp); }
 
-void appendSegmentPatternBreaks(const std::vector<CodepointInfo>& cps, const LanguageHyphenator& hyphenator,
-                                const bool includeFallback, std::vector<Hyphenator::BreakInfo>& outBreaks) {
+void appendSegmentPatternBreaks(const std::vector<CodepointInfo>& cps, const LanguageHyphenator* hyphenator,
+                                const bool indonesian, const bool includeFallback,
+                                std::vector<Hyphenator::BreakInfo>& outBreaks) {
   size_t segStart = 0;
 
   for (size_t i = 0; i <= cps.size(); ++i) {
@@ -97,11 +118,11 @@ void appendSegmentPatternBreaks(const std::vector<CodepointInfo>& cps, const Lan
 
     if (i > segStart) {
       std::vector<CodepointInfo> segment(cps.begin() + segStart, cps.begin() + i);
-      auto segIndexes = hyphenator.breakIndexes(segment);
+      auto segIndexes = indonesian ? indonesianSegmentIndexes(segment) : hyphenator->breakIndexes(segment);
 
       if (includeFallback && segIndexes.empty()) {
-        const size_t minPrefix = hyphenator.minPrefix();
-        const size_t minSuffix = hyphenator.minSuffix();
+        const size_t minPrefix = hyphenator ? hyphenator->minPrefix() : 2;
+        const size_t minSuffix = hyphenator ? hyphenator->minSuffix() : 2;
         for (size_t idx = minPrefix; idx + minSuffix <= segment.size(); ++idx) {
           segIndexes.push_back(idx);
         }
@@ -208,8 +229,8 @@ std::vector<Hyphenator::BreakInfo> Hyphenator::breakOffsets(const std::string& w
     //                                            @13 Satelliten|sys  (+hyphen)
     //                                            @16 Satellitensys|tems  (+hyphen)
     //   Result: 6 sorted break points; the line-breaker picks the widest prefix that fits.
-    if (hyphenator) {
-      appendSegmentPatternBreaks(cps, *hyphenator, /*includeFallback=*/false, explicitBreakInfos);
+    if (hyphenator || cachedIndonesian_) {
+      appendSegmentPatternBreaks(cps, hyphenator, cachedIndonesian_, /*includeFallback=*/false, explicitBreakInfos);
     }
     // Also add apostrophe contraction breaks when present (e.g. "l'état-major"
     // has both an explicit hyphen and an apostrophe that can independently break).
@@ -227,8 +248,8 @@ std::vector<Hyphenator::BreakInfo> Hyphenator::breakOffsets(const std::string& w
   // applied regardless of whether a language hyphenator is available.
   if (hasApostropheLikeSeparator) {
     std::vector<BreakInfo> segmentedBreaks;
-    if (hyphenator) {
-      appendSegmentPatternBreaks(cps, *hyphenator, includeFallback, segmentedBreaks);
+    if (hyphenator || cachedIndonesian_) {
+      appendSegmentPatternBreaks(cps, hyphenator, cachedIndonesian_, includeFallback, segmentedBreaks);
     }
     appendApostropheContractionBreaks(cps, segmentedBreaks);
     sortAndDedupeBreakInfos(segmentedBreaks);
@@ -237,14 +258,16 @@ std::vector<Hyphenator::BreakInfo> Hyphenator::breakOffsets(const std::string& w
 
   // Ask language hyphenator for legal break points.
   std::vector<size_t> indexes;
-  if (hyphenator) {
+  if (cachedIndonesian_) {
+    indexes = indonesianSegmentIndexes(cps);
+  } else if (hyphenator) {
     indexes = hyphenator->breakIndexes(cps);
   }
 
   // Only add fallback breaks if needed
   if (includeFallback && indexes.empty()) {
-    const size_t minPrefix = hyphenator ? hyphenator->minPrefix() : LiangWordConfig::kDefaultMinPrefix;
-    const size_t minSuffix = hyphenator ? hyphenator->minSuffix() : LiangWordConfig::kDefaultMinSuffix;
+    const size_t minPrefix = hyphenator ? hyphenator->minPrefix() : (cachedIndonesian_ ? 2 : LiangWordConfig::kDefaultMinPrefix);
+    const size_t minSuffix = hyphenator ? hyphenator->minSuffix() : (cachedIndonesian_ ? 2 : LiangWordConfig::kDefaultMinSuffix);
     for (size_t idx = minPrefix; idx + minSuffix <= cps.size(); ++idx) {
       indexes.push_back(idx);
     }
@@ -272,4 +295,7 @@ std::vector<Hyphenator::BreakInfo> Hyphenator::breakOffsets(const std::string& w
   return breaks;
 }
 
-void Hyphenator::setPreferredLanguage(const std::string& lang) { cachedHyphenator_ = hyphenatorForLanguage(lang); }
+void Hyphenator::setPreferredLanguage(const std::string& lang) {
+  cachedIndonesian_ = isIndonesianTag(lang);
+  cachedHyphenator_ = cachedIndonesian_ ? nullptr : hyphenatorForLanguage(lang);
+}

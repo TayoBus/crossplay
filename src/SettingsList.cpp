@@ -128,6 +128,12 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
   emit(SettingInfo::Toggle(StrId::STR_HYPHENATION, &CrossPointSettings::hyphenationEnabled, "hyphenationEnabled",
                            StrId::STR_CAT_READER)
            .withTextSettings());
+  emit(SettingInfo::Enum(StrId::STR_HYPHENATION_LANGUAGE, &CrossPointSettings::hyphenationLanguage,
+                         {StrId::STR_HYPH_LANG_AUTO, StrId::STR_HYPH_LANG_EN, StrId::STR_HYPH_LANG_ID, StrId::STR_HYPH_LANG_DE,
+                           StrId::STR_HYPH_LANG_ES, StrId::STR_HYPH_LANG_FI, StrId::STR_HYPH_LANG_FR,
+                           StrId::STR_HYPH_LANG_IT, StrId::STR_HYPH_LANG_PL, StrId::STR_HYPH_LANG_PT,
+                           StrId::STR_HYPH_LANG_RU, StrId::STR_HYPH_LANG_SV, StrId::STR_HYPH_LANG_UK}, "hyphenationLanguage", StrId::STR_CAT_READER)
+           .withTextSettings());
   emit(SettingInfo::Toggle(StrId::STR_GUIDE_DOTS, &CrossPointSettings::guideDotsEnabled, "guideDotsEnabled",
                            StrId::STR_CAT_READER)
            .withTextSettings());

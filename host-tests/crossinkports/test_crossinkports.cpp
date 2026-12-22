@@ -3,6 +3,7 @@
 #include <cstdio>
 
 #include "CrossInkPortCore.h"
+#include "IndonesianHyphenation.h"
 
 using namespace crossinkport;
 
@@ -125,6 +126,34 @@ int main() {
     assert(publisherFontExtensionOk("a/B.TTF"));
     assert(publisherFontExtensionOk("a/b.otf"));
     assert(!publisherFontExtensionOk("a/b.woff2"));
+  }
+
+  // Indonesian syllabification breaks.
+  {
+    auto breaks = [](const char* word) {
+      std::vector<uint32_t> cps;
+      for (const char* p = word; *p; p++) cps.push_back(static_cast<uint8_t>(*p));
+      std::string out;
+      size_t prev = 0;
+      for (const size_t idx : indonesian_hyphenation::breakIndexes(cps)) {
+        out += std::string(word).substr(prev, idx - prev) + "-";
+        prev = idx;
+      }
+      out += std::string(word).substr(prev);
+      return out;
+    };
+    assert(breaks("menggunakan") == "meng-gu-na-kan");
+    assert(breaks("pembelajaran") == "pem-be-la-ja-ran");
+    assert(breaks("bermain") == "ber-main");
+    assert(breaks("sekolah") == "se-ko-lah");
+    assert(breaks("membaca") == "mem-ba-ca");
+    assert(breaks("tangan") == "ta-ngan");
+    assert(breaks("instrumen") == "in-stru-men");
+    assert(breaks("saudara") == "sau-da-ra");
+    assert(breaks("biasa") == "bi-a-sa");
+    assert(breaks("perpustakaan") == "per-pus-ta-ka-an");
+    assert(breaks("buku") == "bu-ku");
+    assert(breaks("air") == "air");
   }
 
   std::printf("crossinkports: all ok\n");

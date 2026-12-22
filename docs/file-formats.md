@@ -90,6 +90,13 @@ if (parsedSize != fileSize) {
 
 ## `section.bin`
 
+### Version 77
+
+Version 77 adds the hyphenation language pack index to the header, so a
+section built with one pack is rebuilt when another is selected. Completed
+and partial sections from older versions rebuild; book metadata and saved
+progress are kept.
+
 ### Version 74
 
 Version 74 keeps the binary layout and rebuilds completed and partial sections.

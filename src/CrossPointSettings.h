@@ -564,6 +564,27 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // @font-face family as the reader font. Default off (CrossInk
   // defaults to ignoring the body font; here off is off).
   uint8_t publisherFonts = 0;
+  // Hyphenation language pack (CrossInk port): Auto follows the book's
+  // dc:language; a fixed pack overrides it (books with missing/wrong
+  // language metadata). Persisted by index: append only. Indonesian is
+  // rule-based (no pattern pack exists upstream either).
+  enum HYPHENATION_LANGUAGE {
+    HYPH_LANG_AUTO = 0,
+    HYPH_LANG_EN = 1,
+    HYPH_LANG_ID = 2,
+    HYPH_LANG_DE = 3,
+    HYPH_LANG_ES = 4,
+    HYPH_LANG_FI = 5,
+    HYPH_LANG_FR = 6,
+    HYPH_LANG_IT = 7,
+    HYPH_LANG_PL = 8,
+    HYPH_LANG_PT = 9,
+    HYPH_LANG_RU = 10,
+    HYPH_LANG_SV = 11,
+    HYPH_LANG_UK = 12,
+    HYPHENATION_LANGUAGE_COUNT
+  };
+  uint8_t hyphenationLanguage = HYPH_LANG_AUTO;
 
   static constexpr uint8_t MIN_SLEEP_TIMEOUT_MINUTES = 1;
   static constexpr uint8_t SLEEP_TIMEOUT_NEVER_MINUTES = 31;

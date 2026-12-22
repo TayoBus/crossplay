@@ -40,4 +40,7 @@ class Hyphenator {
 
  private:
   static const LanguageHyphenator* cachedHyphenator_;
+  // Indonesian has no Liang pattern pack; it syllabifies by rule
+  // (IndonesianHyphenation.h) instead of through the registry.
+  static bool cachedIndonesian_;
 };

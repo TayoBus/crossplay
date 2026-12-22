@@ -84,7 +84,8 @@ namespace {
 // v74: TrueType advances defer rounding until pixel placement.
 // v75: Headings are not hyphenated.
 // v76: Guide Dots flag on TextBlock; guideDots/forceParagraphIndents in header.
-constexpr uint8_t SECTION_FILE_VERSION = 76;
+// v77: hyphenationLanguage pack index in header (cache keys on the pack).
+constexpr uint8_t SECTION_FILE_VERSION = 77;
 // Written into the version field while a build is in progress; patched to
 // SECTION_FILE_VERSION only when the build is finalized. An abandoned /
 // crash-interrupted .bin therefore carries version 0, which loadSectionFile rejects
@@ -106,7 +107,7 @@ constexpr uint32_t HEADER_SIZE = sizeof(uint8_t) + sizeof(int) + sizeof(float) +
                                  sizeof(uint16_t) + sizeof(uint16_t) + sizeof(uint16_t) + sizeof(bool) + sizeof(bool) +
                                  sizeof(uint8_t) + sizeof(bool) + sizeof(uint32_t) + sizeof(uint32_t) +
                                  sizeof(uint32_t) + sizeof(uint32_t) + sizeof(uint32_t) + sizeof(int8_t) +
-                                 sizeof(uint8_t) + sizeof(uint8_t) + sizeof(bool) + sizeof(bool);
+                                 sizeof(uint8_t) + sizeof(uint8_t) + sizeof(bool) + sizeof(bool) + sizeof(uint8_t);
 }  // namespace
 
 // Out-of-line so the unique_ptr<ChapterHtmlSlimParser> in BuildContext can be
@@ -167,7 +168,8 @@ void Section::writeSectionFileHeader(const ReaderRenderSpec& spec) {
                                    sizeof(spec.embeddedStyle) + sizeof(spec.imageRendering) +
                                    sizeof(spec.focusReadingEnabled) + sizeof(spec.characterSpacing) +
                                    sizeof(spec.wordSpacingPercent) + sizeof(spec.guideDotsEnabled) +
-                                   sizeof(spec.forceParagraphIndents) + sizeof(uint32_t) + sizeof(uint32_t) +
+                                   sizeof(spec.forceParagraphIndents) + sizeof(spec.hyphenationLanguage) +
+                                   sizeof(uint32_t) + sizeof(uint32_t) +
                                    sizeof(uint32_t) + sizeof(uint32_t) + sizeof(uint32_t),
                 "Header size mismatch");
   // Written as the incomplete sentinel; finalizeBuild() patches it to
@@ -188,6 +190,7 @@ void Section::writeSectionFileHeader(const ReaderRenderSpec& spec) {
   serialization::writePod(file, spec.wordSpacingPercent);
   serialization::writePod(file, spec.guideDotsEnabled);
   serialization::writePod(file, spec.forceParagraphIndents);
+  serialization::writePod(file, spec.hyphenationLanguage);
   serialization::writePod(file, pageCount);  // Placeholder for page count (will be initially 0, patched later)
   serialization::writePod(file, static_cast<uint32_t>(0));  // Placeholder for LUT offset (patched later)
   serialization::writePod(file, static_cast<uint32_t>(0));  // Placeholder for anchor map offset (patched later)
@@ -239,6 +242,7 @@ bool Section::loadSectionFile(const ReaderRenderSpec& requested) {
     uint8_t fileWordSpacingPercent;
     bool fileGuideDotsEnabled;
     bool fileForceParagraphIndents;
+    uint8_t fileHyphenationLanguage;
     serialization::readPod(file, fileFontId);
     serialization::readPod(file, fileLineCompression);
     serialization::readPod(file, fileExtraParagraphSpacing);
@@ -254,6 +258,7 @@ bool Section::loadSectionFile(const ReaderRenderSpec& requested) {
     serialization::readPod(file, fileWordSpacingPercent);
     serialization::readPod(file, fileGuideDotsEnabled);
     serialization::readPod(file, fileForceParagraphIndents);
+    serialization::readPod(file, fileHyphenationLanguage);
 
     if (spec.fontId != fileFontId || spec.lineCompression != fileLineCompression ||
         spec.extraParagraphSpacing != fileExtraParagraphSpacing ||
@@ -262,7 +267,8 @@ bool Section::loadSectionFile(const ReaderRenderSpec& requested) {
         spec.hyphenationEnabled != fileHyphenationEnabled || spec.embeddedStyle != fileEmbeddedStyle ||
         spec.imageRendering != fileImageRendering || spec.focusReadingEnabled != fileFocusReadingEnabled ||
         spec.characterSpacing != fileCharacterSpacing || spec.wordSpacingPercent != fileWordSpacingPercent ||
-        spec.guideDotsEnabled != fileGuideDotsEnabled || spec.forceParagraphIndents != fileForceParagraphIndents) {
+        spec.guideDotsEnabled != fileGuideDotsEnabled || spec.forceParagraphIndents != fileForceParagraphIndents ||
+        spec.hyphenationLanguage != fileHyphenationLanguage) {
       file.close();
       LOG_ERR("SCT", "Deserialization failed: Parameters do not match");
       clearCache();
@@ -531,7 +537,16 @@ bool Section::startBuild(const ReaderRenderSpec& requested, const std::function<
   ctx->parser->setForceParagraphIndents(spec.forceParagraphIndents);
   // A standalone document carries no language of its own; its owner says
   // which (the Wikipedia app, from its pack's manifest).
-  Hyphenator::setPreferredLanguage(standalone ? standaloneLanguage_ : epub->getLanguage());
+  // A fixed hyphenation language pack (spec index, 0 = Auto) overrides
+  // the book's own language; Auto keeps the book/standalone language.
+  static const char* kHyphenationPackTags[] = {"", "en", "id", "de", "es", "fi", "fr",
+                                               "it", "pl", "pt", "ru", "sv", "uk"};
+  if (spec.hyphenationLanguage > 0 &&
+      spec.hyphenationLanguage < sizeof(kHyphenationPackTags) / sizeof(kHyphenationPackTags[0])) {
+    Hyphenator::setPreferredLanguage(kHyphenationPackTags[spec.hyphenationLanguage]);
+  } else {
+    Hyphenator::setPreferredLanguage(standalone ? standaloneLanguage_ : epub->getLanguage());
+  }
   build_ = std::move(ctx);
 
   if (!build_->parser->beginParse()) {

@@ -54,6 +54,7 @@
 #include "apps_local/powerprobe/PowerProbe.h"
 #include "network/DualBootUpdate.h"
 #include "util/DarkModeSchedule.h"
+#include "util/PrepareBooksWhileCharging.h"
 
 // How long the device sleeps before waking itself, in microseconds. 0 means
 // only the power button ends a sleep, which is how every build has behaved
@@ -662,6 +663,14 @@ void enterDeepSleep(bool fromTimeout = false, bool unattended = false) {
     // Not from an unattended sleep: the frame there belongs to the user's own
     // sleep and is what their next press restores.
     Storage.remove(SLEEP_FRAME_FILE);
+  }
+
+  // Prepare Books While Charging (opt-in): the sleep screen is already on
+  // the panel, so preparation runs behind it within its budget and aborts
+  // on unplug, low battery or a fresh power press. It lends the
+  // framebuffer to the builds, so repaint the sleep screen after it.
+  if (prepare_books::run(renderer, unattended, bluetoothStopped)) {
+    activityManager.goToSleep(fromTimeout);
   }
 
   // Tear down WiFi so the modem power domain isn't held alive across deep sleep.

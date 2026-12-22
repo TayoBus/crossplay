@@ -6,12 +6,14 @@
 #include <HalTiltSensor.h>
 #include <Logging.h>
 
+#include <algorithm>
 #include <cctype>
 #include <string_view>
 
 #include "HapticFeedback.h"
 #include "MappedInputManager.h"
 #include "activities/ActivityManager.h"
+#include "components/UITheme.h"
 
 namespace ReaderUtils {
 
@@ -59,6 +61,50 @@ inline void applyOrientation(GfxRenderer& renderer, const uint8_t orientation) {
     default:
       break;
   }
+}
+
+// The reader text viewport for the renderer's current orientation. One
+// definition for the reader and for Prepare Books While Charging: a
+// section cache built for any other viewport is discarded on open, so
+// preparing with a different formula would evict a good cache.
+struct ReaderViewport {
+  uint16_t width = 0;
+  uint16_t height = 0;
+  int marginTop = 0;
+  int marginRight = 0;
+  int marginBottom = 0;
+  int marginLeft = 0;
+};
+
+inline ReaderViewport readerViewport(const GfxRenderer& renderer, const bool automaticPageTurnActive) {
+  int orientedMarginTop, orientedMarginRight, orientedMarginBottom, orientedMarginLeft;
+  renderer.getOrientedViewableTRBL(&orientedMarginTop, &orientedMarginRight, &orientedMarginBottom,
+                                   &orientedMarginLeft);
+  orientedMarginTop += SETTINGS.screenMarginVertical;
+  orientedMarginLeft += SETTINGS.screenMarginHorizontal;
+  orientedMarginRight += SETTINGS.screenMarginHorizontal;
+
+  const uint8_t statusBarHeight = UITheme::getReaderStatusBarHeight();
+  if (automaticPageTurnActive &&
+      (statusBarHeight == 0 || statusBarHeight == UITheme::getInstance().getProgressBarHeight())) {
+    orientedMarginBottom +=
+        SETTINGS.screenMarginVertical + statusBarHeight + UITheme::getInstance().getMetrics().statusBarVerticalMargin;
+  } else {
+    // statusBarOffsetY lowers the status line toward the edge; the text follows it down.
+    const int statusLane = SETTINGS.statusBarSpec().textLaneVisible(true)
+                               ? std::max(0, statusBarHeight - BoardConfig::ACTIVE.statusBarOffsetY)
+                               : statusBarHeight;
+    orientedMarginBottom += SETTINGS.screenMarginVertical + statusLane;
+  }
+
+  ReaderViewport viewport;
+  viewport.width = static_cast<uint16_t>(renderer.getScreenWidth() - orientedMarginLeft - orientedMarginRight);
+  viewport.height = static_cast<uint16_t>(renderer.getScreenHeight() - orientedMarginTop - orientedMarginBottom);
+  viewport.marginTop = orientedMarginTop;
+  viewport.marginRight = orientedMarginRight;
+  viewport.marginBottom = orientedMarginBottom;
+  viewport.marginLeft = orientedMarginLeft;
+  return viewport;
 }
 
 struct FrontPageTurnButtons {

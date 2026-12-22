@@ -68,6 +68,15 @@ int main() {
   assert(bookRemainingPages(20, 0.001f, 50.0f) == 0);
   assert(bookRemainingPages(0, 0.1f, 50.0f) == 0);
 
+  // Prepare Books While Charging: every gate must hold, budget included.
+  assert(prepareBooksAllowed(true, true, 80, false, 0));
+  assert(!prepareBooksAllowed(false, true, 80, false, 0));  // opt-in, default off
+  assert(!prepareBooksAllowed(true, false, 80, false, 0));  // charging only
+  assert(!prepareBooksAllowed(true, true, 19, false, 0));   // low battery aborts
+  assert(prepareBooksAllowed(true, true, 20, false, 0));
+  assert(!prepareBooksAllowed(true, true, 80, true, 0));  // never on unattended sleep
+  assert(!prepareBooksAllowed(true, true, 80, false, kPrepareBooksBudgetMs));
+
   std::printf("crossinkports: all ok\n");
   return 0;
 }

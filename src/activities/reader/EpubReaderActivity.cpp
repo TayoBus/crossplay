@@ -1743,29 +1743,13 @@ void EpubReaderActivity::renderBook() {
     return;
   }
 
-  int orientedMarginTop, orientedMarginRight, orientedMarginBottom, orientedMarginLeft;
-  renderer.getOrientedViewableTRBL(&orientedMarginTop, &orientedMarginRight, &orientedMarginBottom,
-                                   &orientedMarginLeft);
-  orientedMarginTop += SETTINGS.screenMarginVertical;
-  orientedMarginLeft += SETTINGS.screenMarginHorizontal;
-  orientedMarginRight += SETTINGS.screenMarginHorizontal;
-
-  const uint8_t statusBarHeight = UITheme::getReaderStatusBarHeight();
-
-  if (automaticPageTurnActive &&
-      (statusBarHeight == 0 || statusBarHeight == UITheme::getInstance().getProgressBarHeight())) {
-    orientedMarginBottom +=
-        SETTINGS.screenMarginVertical + statusBarHeight + UITheme::getInstance().getMetrics().statusBarVerticalMargin;
-  } else {
-    // statusBarOffsetY lowers the status line toward the edge; the text follows it down.
-    const int statusLane = SETTINGS.statusBarSpec().textLaneVisible(true)
-                               ? std::max(0, statusBarHeight - BoardConfig::ACTIVE.statusBarOffsetY)
-                               : statusBarHeight;
-    orientedMarginBottom += SETTINGS.screenMarginVertical + statusLane;
-  }
-
-  const uint16_t viewportWidth = renderer.getScreenWidth() - orientedMarginLeft - orientedMarginRight;
-  const uint16_t viewportHeight = renderer.getScreenHeight() - orientedMarginTop - orientedMarginBottom;
+  const ReaderUtils::ReaderViewport viewport = ReaderUtils::readerViewport(renderer, automaticPageTurnActive);
+  const uint16_t viewportWidth = viewport.width;
+  const uint16_t viewportHeight = viewport.height;
+  const int orientedMarginTop = viewport.marginTop;
+  const int orientedMarginRight = viewport.marginRight;
+  const int orientedMarginBottom = viewport.marginBottom;
+  const int orientedMarginLeft = viewport.marginLeft;
   buildViewportWidth = viewportWidth;
   buildViewportHeight = viewportHeight;
 

@@ -96,4 +96,19 @@ inline int bookRemainingPages(int chapterPages, float chapterFraction, float boo
   return remaining > 0 ? static_cast<int>(remaining + 0.5f) : 0;
 }
 
+// --- Prepare Books While Charging ---------------------------------------
+// Work may start (and continue) only on a person's sleep, while USB power
+// is present, the battery is not low, and the total budget has not run
+// out. The budget is what keeps sleep -- and a dual-boot switch out of it
+// -- from ever waiting on book preparation for long.
+inline constexpr int kPrepareBooksMinBatteryPercent = 20;
+inline constexpr uint32_t kPrepareBooksBudgetMs = 30000;
+inline constexpr int kPrepareBooksMaxBooks = 3;
+
+inline bool prepareBooksAllowed(bool enabled, bool usbConnected, int batteryPercent, bool unattendedSleep,
+                                uint32_t elapsedMs) {
+  return enabled && usbConnected && !unattendedSleep && batteryPercent >= kPrepareBooksMinBatteryPercent &&
+         elapsedMs < kPrepareBooksBudgetMs;
+}
+
 }  // namespace crossinkport

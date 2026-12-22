@@ -100,5 +100,7 @@ class Epub {
   size_t getBookSize() const;
   float calculateProgress(int currentSpineIndex, float currentSpineRead) const;
   CssParser* getCssParser() const { return cssParser.get(); }
+  // Stylesheet hrefs inside the archive (publisher-font discovery).
+  const std::vector<std::string>& getCssFiles() const { return cssFiles; }
   int resolveHrefToSpineIndex(const std::string& href) const;
 };

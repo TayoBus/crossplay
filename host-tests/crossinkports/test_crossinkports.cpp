@@ -103,6 +103,30 @@ int main() {
   assert(!quickLockUnlocks(true, 0, 1));
   assert(!quickLockUnlocks(false, 0, 0));
 
+  // @font-face parsing: family/style/src, fallbacks, weight numbers.
+  {
+    const std::string css =
+        "@font-face { font-family: 'Book Serif'; src: url(../fonts/serif.ttf) format('truetype'); }"
+        "@font-face{font-family:Book Serif, serif;font-weight:700;font-style:italic;"
+        "src:url(\"../fonts/serif-bi.otf\");}"
+        "@font-face { font-family: Other; src: local('Other'); }"
+        "body { font-family: 'Book Serif'; }";
+    const auto rules = parseFontFaceRules(css);
+    assert(rules.size() == 2);
+    assert(rules[0].family == "Book Serif" && rules[0].style == 0);
+    assert(rules[0].src == "../fonts/serif.ttf");
+    assert(rules[1].family == "Book Serif" && rules[1].style == 3);
+    assert(rules[1].src == "../fonts/serif-bi.otf");
+    assert(resolveEpubHref("OEBPS/styles/main.css", "../fonts/serif.ttf") == "OEBPS/fonts/serif.ttf");
+    assert(resolveEpubHref("main.css", "fonts/a.ttf?v=2#x") == "fonts/a.ttf");
+    assert(resolveEpubHref("main.css", "../../escape.ttf").empty());
+    assert(resolveEpubHref("main.css", "https://example.com/a.ttf").empty());
+    assert(resolveEpubHref("main.css", "data:font/ttf;base64,AAAA").empty());
+    assert(publisherFontExtensionOk("a/B.TTF"));
+    assert(publisherFontExtensionOk("a/b.otf"));
+    assert(!publisherFontExtensionOk("a/b.woff2"));
+  }
+
   std::printf("crossinkports: all ok\n");
   return 0;
 }

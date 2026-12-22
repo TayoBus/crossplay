@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
+#include <vector>
 
 // Freestanding decision logic for the CrossInk reader ports (dark-mode
 // schedule, ruled lines, margin/line-spacing migration, time left), kept
@@ -148,6 +150,160 @@ struct ChordLatch {
 // every other input (including the other chord) is ignored.
 inline bool quickLockUnlocks(bool locked, int lockedByChord, int firedChord) {
   return locked && firedChord == lockedByChord;
+}
+
+
+// --- Embedded publisher fonts -------------------------------------------
+// One @font-face rule from a book's CSS. style: 0 regular, 1 bold,
+// 2 italic, 3 bold-italic (TtfEpdFont style roles).
+struct FontFaceRule {
+  std::string family;
+  std::string src;  // url(...) as written, unresolved
+  uint8_t style = 0;
+};
+
+inline std::string cssLower(std::string s) {
+  for (char& c : s) {
+    if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+  }
+  return s;
+}
+
+inline std::string cssTrim(const std::string& s) {
+  size_t b = 0, e = s.size();
+  while (b < e && (s[b] == ' ' || s[b] == '\t' || s[b] == '\n' || s[b] == '\r')) b++;
+  while (e > b && (s[e - 1] == ' ' || s[e - 1] == '\t' || s[e - 1] == '\n' || s[e - 1] == '\r')) e--;
+  std::string out = s.substr(b, e - b);
+  if (out.size() >= 2 && ((out.front() == '"' && out.back() == '"') || (out.front() == '\'' && out.back() == '\''))) {
+    out = out.substr(1, out.size() - 2);
+  }
+  return out;
+}
+
+// Value of `name:` inside one declaration block (lowercased name match),
+// or empty. Declarations are split on ';' outside url(...) parentheses
+// only insofar as data: URIs are rejected later by extension anyway.
+inline std::string cssDeclaration(const std::string& block, const char* name) {
+  const std::string lower = cssLower(block);
+  const std::string needle = std::string(name) + ":";
+  size_t pos = 0;
+  while ((pos = lower.find(needle, pos)) != std::string::npos) {
+    // Must start a declaration: previous non-space char is ';' or '{'.
+    size_t before = pos;
+    while (before > 0 && (lower[before - 1] == ' ' || lower[before - 1] == '\t' || lower[before - 1] == '\n' ||
+                          lower[before - 1] == '\r')) {
+      before--;
+    }
+    if (before == 0 || lower[before - 1] == ';' || lower[before - 1] == '{') {
+      const size_t valueStart = pos + needle.size();
+      size_t valueEnd = block.find(';', valueStart);
+      if (valueEnd == std::string::npos) valueEnd = block.size();
+      return cssTrim(block.substr(valueStart, valueEnd - valueStart));
+    }
+    pos += needle.size();
+  }
+  return "";
+}
+
+// First url(...) in a src value, unquoted. Empty when none.
+inline std::string cssFirstUrl(const std::string& srcValue) {
+  const std::string lower = cssLower(srcValue);
+  const size_t open = lower.find("url(");
+  if (open == std::string::npos) return "";
+  size_t start = open + 4;
+  while (start < srcValue.size() && (srcValue[start] == ' ' || srcValue[start] == '\t')) start++;
+  if (start < srcValue.size() && (srcValue[start] == '"' || srcValue[start] == '\'')) {
+    const char quote = srcValue[start];
+    const size_t end = srcValue.find(quote, start + 1);
+    if (end == std::string::npos) return "";
+    return srcValue.substr(start + 1, end - start - 1);
+  }
+  const size_t end = srcValue.find(')', start);
+  if (end == std::string::npos) return "";
+  return cssTrim(srcValue.substr(start, end - start));
+}
+
+// All @font-face rules in a stylesheet. Weight >= 600 or bold counts as
+// bold; italic/oblique as italic.
+inline std::vector<FontFaceRule> parseFontFaceRules(const std::string& css) {
+  std::vector<FontFaceRule> rules;
+  const std::string lower = cssLower(css);
+  size_t pos = 0;
+  while ((pos = lower.find("@font-face", pos)) != std::string::npos) {
+    const size_t open = css.find('{', pos);
+    if (open == std::string::npos) break;
+    const size_t close = css.find('}', open);
+    if (close == std::string::npos) break;
+    const std::string block = css.substr(open, close - open);
+    FontFaceRule rule;
+    rule.family = cssTrim(cssDeclaration(block, "font-family"));
+    // font-family may list fallbacks; the face defines the first name.
+    const size_t comma = rule.family.find(',');
+    if (comma != std::string::npos) rule.family = cssTrim(rule.family.substr(0, comma));
+    rule.src = cssFirstUrl(cssDeclaration(block, "src"));
+    const std::string weight = cssLower(cssDeclaration(block, "font-weight"));
+    const std::string style = cssLower(cssDeclaration(block, "font-style"));
+    bool bold = weight == "bold" || weight == "bolder";
+    if (!bold && !weight.empty() && weight[0] >= '0' && weight[0] <= '9') {
+      int w = 0;
+      for (char c : weight) {
+        if (c < '0' || c > '9') break;
+        w = w * 10 + (c - '0');
+      }
+      bold = w >= 600;
+    }
+    const bool italic = style == "italic" || style == "oblique";
+    rule.style = static_cast<uint8_t>((bold ? 1 : 0) + (italic ? 2 : 0));
+    if (!rule.family.empty() && !rule.src.empty()) rules.push_back(rule);
+    pos = close + 1;
+  }
+  return rules;
+}
+
+// Resolve a font src against its stylesheet's directory inside the EPUB,
+// normalizing "." and ".." segments. Query/fragment stripped. Empty for
+// absolute/data/remote URLs and paths escaping the archive root.
+inline std::string resolveEpubHref(const std::string& cssHref, const std::string& src) {
+  std::string path = src;
+  const size_t cut = path.find_first_of("?#");
+  if (cut != std::string::npos) path = path.substr(0, cut);
+  if (path.empty() || path[0] == '/' || path.find("://") != std::string::npos ||
+      cssLower(path).rfind("data:", 0) == 0) {
+    return "";
+  }
+  std::string joined = path;
+  const size_t slash = cssHref.rfind('/');
+  if (slash != std::string::npos) joined = cssHref.substr(0, slash + 1) + path;
+  std::vector<std::string> parts;
+  size_t start = 0;
+  while (start <= joined.size()) {
+    const size_t sep = joined.find('/', start);
+    const std::string part = joined.substr(start, sep == std::string::npos ? sep : sep - start);
+    if (part == "..") {
+      if (parts.empty()) return "";
+      parts.pop_back();
+    } else if (!part.empty() && part != ".") {
+      parts.push_back(part);
+    }
+    if (sep == std::string::npos) break;
+    start = sep + 1;
+  }
+  std::string out;
+  for (size_t i = 0; i < parts.size(); i++) {
+    if (i) out += '/';
+    out += parts[i];
+  }
+  return out;
+}
+
+// Static TTF/OTF only: WOFF/WOFF2 and obfuscated faces are not decoded.
+inline bool publisherFontExtensionOk(const std::string& href) {
+  const std::string lower = cssLower(href);
+  auto ends = [&lower](const char* suffix) {
+    const size_t n = std::string(suffix).size();
+    return lower.size() > n && lower.compare(lower.size() - n, n, suffix) == 0;
+  };
+  return ends(".ttf") || ends(".otf");
 }
 
 }  // namespace crossinkport

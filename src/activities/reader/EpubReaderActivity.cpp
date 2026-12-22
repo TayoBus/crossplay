@@ -60,6 +60,7 @@
 #include "fontIds.h"
 #include "util/CrossInkPortCore.h"
 #include "util/PerBookReaderSettings.h"
+#include "util/PublisherFonts.h"
 #include "util/ShortcutChords.h"
 #include "util/BookmarkUtil.h"
 #include "util/ButtonNavigator.h"
@@ -294,6 +295,9 @@ bool EpubReaderActivity::loadBook() {
     applyInitialOrientation();
     sdFontSystem.ensureLoaded(renderer);
   }
+  // Embedded publisher font (opt-in): after per-book settings so the
+  // book's own size/toggle win. Failure keeps the selected font.
+  publisher_fonts::activate(*epub, renderer);
 
   bool progressLoaded = false;
   HalFile f;
@@ -765,6 +769,8 @@ void EpubReaderActivity::loop() {
   }
 
   rememberBookOnceRendered();
+
+  publisher_fonts::reloadIfSizeChanged(renderer);
 
   // Shortcut chord / Quick Actions reader actions queue here.
   switch (shortcut::takePendingReaderAction()) {

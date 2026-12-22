@@ -87,6 +87,12 @@ bool prepareBook(const std::string& path, GfxRenderer& renderer, const ReaderRen
   }
   // A book with per-book reader settings lays out with its own spec;
   // preparing it with the global spec would evict its section cache.
+  // Publisher fonts lay out with the embedded family; preparing with
+  // the selected font would evict that cache the same way.
+  if (SETTINGS.publisherFonts != 0) {
+    LOG_DBG("PREP", "Skipping %s (publisher fonts)", path.c_str());
+    return true;
+  }
   if (SETTINGS.perBookReaderSettings != 0 && per_book::hasOverrideFile(epub->getCachePath())) {
     LOG_DBG("PREP", "Skipping %s (per-book reader settings)", path.c_str());
     return true;

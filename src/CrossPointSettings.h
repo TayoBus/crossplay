@@ -560,6 +560,10 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t quickAction3 = SHORTCUT_NIGHT_MODE;
   uint8_t quickAction4 = SHORTCUT_FRONTLIGHT;
   uint8_t quickAction5 = SHORTCUT_REFRESH;
+  // Embedded publisher fonts (CrossInk port): use the book's primary
+  // @font-face family as the reader font. Default off (CrossInk
+  // defaults to ignoring the body font; here off is off).
+  uint8_t publisherFonts = 0;
 
   static constexpr uint8_t MIN_SLEEP_TIMEOUT_MINUTES = 1;
   static constexpr uint8_t SLEEP_TIMEOUT_NEVER_MINUTES = 31;

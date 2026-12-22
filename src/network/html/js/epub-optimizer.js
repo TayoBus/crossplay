@@ -1324,11 +1324,16 @@ async function convertEpubFile(file, progressCallback) {
     if (progressCallback) progressCallback((i / entries.length) * 60);
   }
 
-  // Embedded fonts are dropped entirely — CrossPoint never renders with them.
+  // Embedded fonts are dropped entirely unless the user keeps them for
+  // the Publisher Fonts reader setting, which renders the book's
+  // primary @font-face family. Keeping means: font files, @font-face
+  // rules, manifest entries and encryption.xml all stay untouched.
   // Counters cover font files, @font-face rules (incl. data: URI fonts), and
   // encryption.xml shrinkage; they count uncompressed content bytes removed
   // (the final archive-size delta is reported separately by logSummary).
-  const fontPaths = collectFontPaths(zip, opfContent, opfPath);
+  const keepEmbeddedFonts = typeof KEEP_EMBEDDED_FONTS !== 'undefined' && KEEP_EMBEDDED_FONTS;
+  const fontPaths = keepEmbeddedFonts ? new Set() : collectFontPaths(zip, opfContent, opfPath);
+  if (keepEmbeddedFonts) log('Keeping embedded publisher fonts', '', 'INFO');
   let removedFontCount = 0;
   let removedFontBytes = 0;
   let removedFontFaceRules = 0;
@@ -1493,7 +1498,7 @@ async function convertEpubFile(file, progressCallback) {
 
     // Strip @font-face rules from inline <style> blocks — embedded font files
     // are removed, so leftover rules would reference missing resources
-    t = t.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (m, open, css, close) => {
+    if (!keepEmbeddedFonts) t = t.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (m, open, css, close) => {
       const ff = stripFontFaceRules(css);
       if (!ff.count) return m;
       removedFontFaceRules += ff.count;
@@ -1548,7 +1553,7 @@ async function convertEpubFile(file, progressCallback) {
       for (const [o, n] of Object.entries(renamed)) {
         t = t.split(o.split('/').pop()).join(n.split('/').pop());
       }
-      const ff = stripFontFaceRules(t);
+      const ff = keepEmbeddedFonts ? { css: t, count: 0 } : stripFontFaceRules(t);
       if (ff.count) {
         removedFontFaceRules += ff.count;
         removedFontBytes += new TextEncoder().encode(t).length - new TextEncoder().encode(ff.css).length;

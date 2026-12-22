@@ -44,6 +44,7 @@ constexpr Field kFields[] = {
     {"orientation", &CrossPointSettings::orientation, 0, CrossPointSettings::ORIENTATION_COUNT - 1},
     {"imageRendering", &CrossPointSettings::imageRendering, 0, CrossPointSettings::IMAGE_RENDERING_COUNT - 1},
     {"textAntiAliasing", &CrossPointSettings::textAntiAliasing, 0, 1},
+    {"publisherFonts", &CrossPointSettings::publisherFonts, 0, 1},
 };
 constexpr size_t kFieldCount = sizeof(kFields) / sizeof(kFields[0]);
 static_assert(kFieldCount <= 32, "override mask is 32 bits");

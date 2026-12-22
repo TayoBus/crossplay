@@ -1040,6 +1040,18 @@
               </div>
             </div>
           </div>
+          <div class="advanced-setting-row">
+            <div class="setting-label">
+              <div class="setting-title">Keep Embedded Fonts</div>
+              <div class="setting-desc">Keep publisher fonts for the Publisher Fonts reader setting (larger file)</div>
+            </div>
+            <div class="setting-controls">
+              <label class="toggle-switch">
+                <input type="checkbox" id="keepEmbeddedFontsToggle" onchange="updateQualitySettings()">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
           <!-- Conversion Log Export -->
           <div class="advanced-setting-row">
             <div class="setting-label">
@@ -1693,6 +1705,8 @@
     JPEG_QUALITY = parseInt(quality, 10);
     ENABLE_GRAYSCALE = true; // Always grayscale for e-ink
     ENABLE_AUTO_CROP = autoCropToggle ? autoCropToggle.checked : false;
+    const keepFontsToggle = document.getElementById('keepEmbeddedFontsToggle');
+    KEEP_EMBEDDED_FONTS = keepFontsToggle ? keepFontsToggle.checked : false;
     if (isImagePickerVisible()) {
       renderImageGrid();
     }
@@ -2728,6 +2742,7 @@ let MAX_HEIGHT = DEFAULT_MAX_HEIGHT;
 let JPEG_QUALITY = DEFAULT_JPEG_QUALITY;
 let ENABLE_GRAYSCALE = DEFAULT_ENABLE_GRAYSCALE;
 let ENABLE_AUTO_CROP = DEFAULT_ENABLE_AUTO_CROP;
+let KEEP_EMBEDDED_FONTS = false; // strip embedded fonts unless kept for Publisher Fonts
 let HANDEDNESS = 'right'; // 'right' = clockwise (right-handed), 'left' = counter-clockwise (left-handed)
 let OVERLAP_PERCENT = 5; // Minimum overlap percentage for splits (5%, 10%, 15%)
 const UPLOAD_SETTINGS_STORAGE_KEY = 'crossplay.files.uploadSettings.v1';
@@ -2738,6 +2753,7 @@ const DEFAULT_UPLOAD_SETTINGS = Object.freeze({
   renameFromMetadata: false,
   quality: DEFAULT_JPEG_QUALITY,
   autoCrop: DEFAULT_ENABLE_AUTO_CROP,
+  keepEmbeddedFonts: false,
   deviceTarget: 'auto',
   handedness: 'right',
   overlap: 5,
@@ -2751,6 +2767,7 @@ function getCurrentUploadSettings() {
     renameFromMetadata: !!document.getElementById('renameFromMetadataToggle')?.checked,
     quality: parseInt(document.getElementById('qualitySlider')?.value || JPEG_QUALITY, 10),
     autoCrop: !!document.getElementById('autoCropToggle')?.checked,
+    keepEmbeddedFonts: !!document.getElementById('keepEmbeddedFontsToggle')?.checked,
     deviceTarget: DEVICE_TARGET,
     handedness: HANDEDNESS,
     overlap: OVERLAP_PERCENT,
@@ -2765,6 +2782,7 @@ function applyUploadSettings(settings = {}) {
     document.getElementById('convertBeforeUpload').checked = !!merged.convertBeforeUpload;
     document.getElementById('renameFromMetadataToggle').checked = !!merged.renameFromMetadata;
     document.getElementById('autoCropToggle').checked = !!merged.autoCrop;
+    document.getElementById('keepEmbeddedFontsToggle').checked = !!merged.keepEmbeddedFonts;
     document.getElementById('export-log-checkbox').checked = !!merged.exportLog;
     document.getElementById('rememberUploadSettings').checked = !!settings.rememberSettings;
 

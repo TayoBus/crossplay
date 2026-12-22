@@ -20,6 +20,7 @@
 #include "XtcReaderActivity.h"
 #include "apps_local/readingstats/ReadingStatsLog.h"  // fork-local seam
 #include "util/PerBookReaderSettings.h"
+#include "util/PublisherFonts.h"
 #include "util/PluginEvents.h"
 
 ReaderActivity::ReaderActivity(const char* name, GfxRenderer& renderer, MappedInputManager& mappedInput,
@@ -123,6 +124,7 @@ void ReaderActivity::onExit() {
   renderer.setOrientation(GfxRenderer::Orientation::Portrait);
   // End the per-book session: write differences, restore global reader
   // settings, and reload the global font family if the book overrode it.
+  publisher_fonts::deactivate(renderer);
   if (per_book::active()) {
     per_book::saveAndRestore();
     sdFontSystem.ensureLoaded(renderer);

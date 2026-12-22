@@ -20,6 +20,7 @@
 #include "util/CrossInkPortCore.h"
 #include "util/ParagraphIndentMigration.h"
 #include "util/PerBookReaderSettings.h"
+#include "util/PublisherFonts.h"
 #include "util/PluginLocations.h"
 
 namespace {
@@ -442,6 +443,9 @@ void CrossPointSettings::clearSdFontFamily() {
 }
 
 int CrossPointSettings::getReaderFontId() const {
+  // An active embedded publisher font wins over every other family, so
+  // the render spec and section cache key on it consistently.
+  if (const int publisherId = publisher_fonts::activeFontId(); publisherId != 0) return publisherId;
   // Check SD card font first
   if (sdFontFamilyName[0] != '\0' && sdFontIdResolver) {
     int id = sdFontIdResolver(sdFontResolverCtx, sdFontFamilyName, fontPointSize);

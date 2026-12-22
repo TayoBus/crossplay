@@ -265,6 +265,8 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
       StrId::STR_TIME_TO_SLEEP, &CrossPointSettings::sleepTimeoutMinutes,
       {CrossPointSettings::MIN_SLEEP_TIMEOUT_MINUTES, CrossPointSettings::MAX_SLEEP_TIMEOUT_MINUTES, 1},
       "sleepTimeoutMinutes", StrId::STR_CAT_SYSTEM));
+  emit(SettingInfo::Toggle(StrId::STR_PUBLISHER_FONTS, &CrossPointSettings::publisherFonts, "publisherFonts",
+                           StrId::STR_CAT_READER));
   emit(SettingInfo::Toggle(StrId::STR_PER_BOOK_READER_SETTINGS, &CrossPointSettings::perBookReaderSettings,
                            "perBookReaderSettings", StrId::STR_CAT_READER));
   emit(SettingInfo::Toggle(StrId::STR_PREPARE_BOOKS_CHARGING, &CrossPointSettings::prepareBooksWhileCharging,

@@ -1,9 +1,9 @@
 #pragma once
 
+#include <ArduinoJson.h>
+
 #include <cstdint>
 #include <string>
-
-class JsonDocument;
 
 namespace per_book {
 

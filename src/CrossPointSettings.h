@@ -630,8 +630,8 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     HYPHENATION_LANGUAGE_COUNT
   };
   uint8_t hyphenationLanguage = HYPH_LANG_AUTO;
-  // Touch gestures (CrossInk port), all default off/None (CrossInk
-  // defaults pinch on; here off is off). Persisted by index: append only.
+  // Touch gestures (CrossInk port), all default None.
+  // Persisted by index: append only.
   enum GESTURE_ACTION {
     GESTURE_NONE = 0,
     GESTURE_NEXT_CHAPTER = 1,
@@ -643,7 +643,6 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     GESTURE_HOME = 7,
     GESTURE_ACTION_COUNT
   };
-  uint8_t pinchFontResize = 0;
   uint8_t twoFingerSwipeUp = GESTURE_NONE;
   uint8_t twoFingerSwipeDown = GESTURE_NONE;
   uint8_t twoFingerSwipeLeft = GESTURE_NONE;

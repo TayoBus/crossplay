@@ -176,9 +176,6 @@ int main() {
     assert(fontSizeStep(sizes, 4, 15, 1) == 16);
     assert(fontSizeStep(sizes, 4, 15, -1) == 14);
   }
-  assert(pinchStepDirection(1.3f) == 1);
-  assert(pinchStepDirection(0.7f) == -1);
-  assert(pinchStepDirection(1.05f) == 0);
 
   // Text Darkness plane levels: Normal / Dark / Darker.
   assert(glyphBitmap::levelsFor(glyphBitmap::Plane::BW, 0) == 0x0e);

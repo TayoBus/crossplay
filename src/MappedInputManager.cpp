@@ -432,11 +432,6 @@ MappedInputManager::SwipeDir MappedInputManager::wasSwipe(int* startX, int* star
 // Edge classification (which swipe counts as an edge gesture) lives in the
 // SDK; only the MEANING of each edge — back, menu, home, light panel, and the
 // home-key remap — is decided here.
-float MappedInputManager::popPinchScale() const {
-  float scale = 0.0f;
-  return gpio.popPinch(scale) ? scale : 0.0f;
-}
-
 MappedInputManager::SwipeDir MappedInputManager::wasTwoFingerSwipe() const {
   float nxs = 0.0f, nys = 0.0f, nxe = 0.0f, nye = 0.0f;
   if (!gpio.popTwoFingerSwipe(nxs, nys, nxe, nye)) return SwipeDir::None;

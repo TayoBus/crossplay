@@ -342,14 +342,6 @@ inline uint8_t fontSizeStep(const uint8_t* sizes, int count, uint8_t current, in
   return sizes[0];
 }
 
-// Pinch scale -> step direction: spread grows, pinch shrinks, small
-// movements are noise. One step per completed pinch.
-inline int pinchStepDirection(float scale) {
-  if (scale >= 1.15f) return 1;
-  if (scale <= 0.87f) return -1;
-  return 0;
-}
-
 // --- Word hold + dictionary fallback ------------------------------------
 // Word-hold setting -> action: 0 selection, 1 dictionary, 2 bookmark,
 // 3 none. Out-of-range values keep the default selection behaviour.

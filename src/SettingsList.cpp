@@ -220,8 +220,6 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
                             StrId::STR_INVERTED_TAP, StrId::STR_DISABLED},
                            "previousPageGesture", StrId::STR_CAT_CONTROLS));
     // Touch gestures (CrossInk port), default off/None.
-    emit(SettingInfo::Toggle(StrId::STR_PINCH_FONT_RESIZE, &CrossPointSettings::pinchFontResize,
-                             "pinchFontResize", StrId::STR_CAT_CONTROLS));
     emit(SettingInfo::Enum(StrId::STR_TWO_FINGER_SWIPE_UP, &CrossPointSettings::twoFingerSwipeUp,
                            {StrId::STR_NONE_OPT, StrId::STR_NEXT_CHAPTER, StrId::STR_PREV_CHAPTER, StrId::STR_FONT_SIZE_UP,
                            StrId::STR_FONT_SIZE_DOWN, StrId::STR_BOOKMARK_OPTION, StrId::STR_READER_MENU,

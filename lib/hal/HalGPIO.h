@@ -127,9 +127,8 @@ class HalGPIO {
   bool wasSwipe(float& nxStart, float& nyStart, float& nxEnd, float& nyEnd) const;
   // Multi-touch gestures (GT911-class controllers). Queued pops, so a
   // gesture completing during an e-ink refresh is not lost; each pop
-  // consumes one completed gesture. Scale > 1 = fingers spread.
+  // consumes one completed gesture.
   bool supportsMultiTouch() const;
-  bool popPinch(float& scale);
   bool popTwoFingerSwipe(float& nxStart, float& nyStart, float& nxEnd, float& nyEnd);
   bool wasTouchActivity() const;
   void setSharedConfirmPowerShortPressEmitsPower(bool enabled);

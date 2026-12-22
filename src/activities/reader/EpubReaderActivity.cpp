@@ -787,7 +787,7 @@ void EpubReaderActivity::loop() {
 
   publisher_fonts::reloadIfSizeChanged(renderer);
 
-  // Touch gestures (CrossInk port): pinch resize, two-finger swipe and
+  // Touch gestures (CrossInk port): two-finger swipe and
   // edge gestures, each opt-in and honoring the reader touch gates.
   // Assigned edge gestures win over page-turn swipes; unassigned slots
   // leave every existing gesture untouched.
@@ -828,15 +828,6 @@ void EpubReaderActivity::loop() {
           break;
       }
     };
-    if (SETTINGS.pinchFontResize) {
-      const int direction = crossinkport::pinchStepDirection(mappedInput.popPinchScale());
-      if (direction != 0) {
-        stepFont(direction);
-        return;
-      }
-    } else {
-      mappedInput.popPinchScale();  // drain so enabling later starts clean
-    }
     switch (mappedInput.wasTwoFingerSwipe()) {
       case MappedInputManager::SwipeDir::Up:
         if (SETTINGS.twoFingerSwipeUp != CrossPointSettings::GESTURE_NONE) {
@@ -875,8 +866,7 @@ void EpubReaderActivity::loop() {
     }
   } else if (mappedInput.hasTouch()) {
     // Drain queued multi-touch gestures while the gates are off, so
-    // enabling them later does not replay a stale pinch/swipe.
-    mappedInput.popPinchScale();
+    // enabling them later does not replay a stale swipe.
     mappedInput.wasTwoFingerSwipe();
   }
 

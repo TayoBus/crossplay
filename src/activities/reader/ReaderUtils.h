@@ -21,6 +21,10 @@ constexpr unsigned long SKIP_HOLD_MS = 700;
 constexpr unsigned long BOOKMARK_HOLD_MS = 400;
 constexpr unsigned long BOOKMARK_MESSAGE_DURATION_MS = 2500;
 
+// Disable Touchscreen (CrossInk port): reader-page touch is dead while on;
+// menus and settings never consult this, so recovery stays one button away.
+inline bool readerTouchDisabled() { return SETTINGS.disableReaderTouchscreen != 0; }
+
 inline bool gestureAllowsSwipe(const uint8_t gesture) {
   return gesture == CrossPointSettings::TAP_AND_SWIPE || gesture == CrossPointSettings::SWIPE_ONLY;
 }
@@ -102,7 +106,7 @@ struct TouchPageTurn {
 inline TouchPageTurn detectTouchPageTurn(const GfxRenderer& renderer, const MappedInputManager& input,
                                          const bool rtlBook = false, const bool reserveReaderMenuTap = true) {
   TouchPageTurn result{false, false, 0};
-  if (!SETTINGS.touchReaderControls || !input.hasTouch()) {
+  if (readerTouchDisabled() || !SETTINGS.touchReaderControls || !input.hasTouch()) {
     return result;
   }
 
@@ -171,7 +175,7 @@ inline bool isTouchMenuTap(const GfxRenderer& renderer, const MappedInputManager
 // Menu gestures honor showReaderMenu independently of touchReaderControls,
 // which only gates page-turn touch zones in detectTouchPageTurn().
 inline bool isTouchMenuGesture(const GfxRenderer& renderer, const MappedInputManager& input) {
-  if (!input.hasTouch()) return false;
+  if (readerTouchDisabled() || !input.hasTouch()) return false;
   if (input.wasMenuGesture()) return true;
   // Bottom-edge up-swipe variant: only selectable on home-key boards, where
   // Home is the capacitive key and the bottom edge is otherwise unused.

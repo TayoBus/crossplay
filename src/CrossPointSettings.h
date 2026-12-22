@@ -467,6 +467,11 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t tiltPageTurn = TILT_OFF;
   // Master reader-touch toggle on boards with a touch controller.
   uint8_t touchReaderControls = TOUCH_READER_ON;
+  // Disable Touchscreen (CrossInk port): all reader-page touch input off
+  // (page turns, menu gesture, long-press selection, link taps) while a
+  // reader is active. Menus/settings keep touch, so it stays recoverable.
+  // Default off.
+  uint8_t disableReaderTouchscreen = 0;
   // Which gestures turn the page in each direction (PAGE_TURN_GESTURE).
   uint8_t pageTurnGesture = SWIPE_ONLY;
   uint8_t previousPageGesture = SWIPE_ONLY;

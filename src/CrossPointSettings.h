@@ -387,6 +387,9 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Battery logging (CrossInk port): CSV rows to
   // /.crosspoint/battery-log.csv. Default off.
   uint8_t batteryLogging = 0;
+  // Custom boot screen (CrossInk port): draw /boot.bmp from the SD root
+  // instead of the logo. Default off.
+  uint8_t customBootScreen = 0;
   // Short power button click behaviour
   uint8_t shortPwrBtn = IGNORE;
   // Power double click (see hasPowerDoubleClick()); Ignore disables the

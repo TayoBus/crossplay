@@ -871,7 +871,7 @@ void BaseTheme::fillPopupProgress(const GfxRenderer& renderer, const Rect& layou
 void BaseTheme::drawStatusBar(GfxRenderer& renderer, const float bookProgress, const int currentPage,
                               const int pageCount, std::string title, const int paddingBottom, const int textYOffset,
                               const bool fillMargin, const bool isPageBookmarked, const bool pageCountEstimated,
-                              const uint32_t readingWpm, const int timeLeftMinutes) {
+                              const uint32_t readingWpm, const int timeLeftMinutes, const std::string& pageLabel) {
   auto metrics = UITheme::getInstance().getMetrics();
   int orientedMarginTop, orientedMarginRight, orientedMarginBottom, orientedMarginLeft;
   renderer.getOrientedViewableTRBL(&orientedMarginTop, &orientedMarginRight, &orientedMarginBottom,
@@ -948,6 +948,14 @@ void BaseTheme::drawStatusBar(GfxRenderer& renderer, const float bookProgress, c
     const int gap = rightClusterWidth > 0 ? 10 : 0;
     renderer.drawText(SMALL_FONT_ID, rightClusterX - rightClusterWidth - gap - leftWidth, textY, leftStr);
     rightClusterWidth += gap + leftWidth;
+  }
+
+  // Publisher/stable page label (CrossInk port), left of the clusters above.
+  if (!pageLabel.empty()) {
+    const int labelWidth = renderer.getTextWidth(SMALL_FONT_ID, pageLabel.c_str());
+    const int gap = rightClusterWidth > 0 ? 10 : 0;
+    renderer.drawText(SMALL_FONT_ID, rightClusterX - rightClusterWidth - gap - labelWidth, textY, pageLabel.c_str());
+    rightClusterWidth += gap + labelWidth;
   }
 
   // Draw Progress Bar

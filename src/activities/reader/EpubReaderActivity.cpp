@@ -58,6 +58,7 @@
 #include "clippings/ClippingsManager.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+#include "Epub/PageList.h"
 #include "util/CrossInkPortCore.h"
 #include "util/PerBookReaderSettings.h"
 #include "util/PublisherFonts.h"
@@ -2744,9 +2745,27 @@ void EpubReaderActivity::renderStatusBar() const {
                                              readerSession.speedSamples());
   }
 
+  // Publisher/stable page numbers (CrossInk port). Publisher falls back
+  // to the stable number when the book carries no page-list.
+  std::string pageLabel;
+  if (SETTINGS.pageNumberMode != 0 && epub && section) {
+    if (SETTINGS.pageNumberMode == 1) {
+      const std::string label = epub->publisherPageLabel(currentSpineIndex, sectionChapterProg);
+      if (!label.empty()) pageLabel = "p. " + label;
+    }
+    if (pageLabel.empty()) {
+      const size_t prevBytes =
+          currentSpineIndex >= 1 ? epub->getCumulativeSpineItemSize(currentSpineIndex - 1) : 0;
+      const size_t spineBytes = epub->getCumulativeSpineItemSize(currentSpineIndex) - prevBytes;
+      const uint64_t offset = prevBytes + static_cast<uint64_t>(sectionChapterProg * spineBytes);
+      const auto [page, total] = pagelist::stablePage(offset, epub->getBookSize());
+      if (total > 0) pageLabel = "p. " + std::to_string(page) + "/" + std::to_string(total);
+    }
+  }
+
   GUI.drawStatusBar(renderer, bookProgress, currentPage, pageCount, title, 0, textYOffset, true, currentPageBookmarked,
                     section ? section->isBuilding() : false, sb.showReadingSpeed ? readerSession.wordsPerMinute() : 0,
-                    timeLeft);
+                    timeLeft, pageLabel);
 }
 
 // ---------------------------------------------------------------------------

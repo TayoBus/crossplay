@@ -349,6 +349,10 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // 2 = Darker. Promotes anti-aliased gray levels toward black in the
   // EPUB reader; no effect with anti-aliasing off (already all black).
   uint8_t textDarkness = 0;
+  // Publisher/stable page numbers (CrossInk port): 0 = Off (default),
+  // 1 = Publisher (EPUB page-list label, stable fallback), 2 = Stable
+  // (fixed bytes-per-page, layout-independent). Shown in the status bar.
+  uint8_t pageNumberMode = 0;
   // Short power button click behaviour
   uint8_t shortPwrBtn = IGNORE;
   // Power double click (see hasPowerDoubleClick()); Ignore disables the

@@ -103,4 +103,11 @@ class Epub {
   // Stylesheet hrefs inside the archive (publisher-font discovery).
   const std::vector<std::string>& getCssFiles() const { return cssFiles; }
   int resolveHrefToSpineIndex(const std::string& href) const;
+  // Publisher page label for a position (EPUB page-list), empty when the
+  // book has none or the position precedes it. Parsed lazily, once.
+  std::string publisherPageLabel(int spineIndex, float chapterFraction) const;
+
+ private:
+  mutable bool pageListLoaded_ = false;
+  mutable std::vector<std::pair<int, std::string>> pageList_;  // (spine, label)
 };

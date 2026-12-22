@@ -304,7 +304,7 @@ class BaseTheme {
                             std::string title, const int paddingBottom = 0, const int textYOffset = 0,
                             const bool fillMargin = true, const bool isPageBookmarked = false,
                             const bool pageCountEstimated = false, const uint32_t readingWpm = 0,
-                            const int timeLeftMinutes = 0);
+                            const int timeLeftMinutes = 0, const std::string& pageLabel = "");
   static void drawHelpText(const GfxRenderer& renderer, Rect rect, const char* label);
   virtual void drawTextField(const GfxRenderer& renderer, Rect rect, const int textWidth, bool cursorMode = false,
                              int contentStartX = 0, int contentWidth = 0) const;

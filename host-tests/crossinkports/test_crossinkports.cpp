@@ -3,6 +3,7 @@
 #include <cstdio>
 
 #include "CrossInkPortCore.h"
+#include "Epub/PageList.h"
 #include "GlyphBitmap.h"
 #include "IndonesianHyphenation.h"
 
@@ -188,6 +189,36 @@ int main() {
   assert(glyphBitmap::levelsFor(glyphBitmap::Plane::GrayLSB, 1) == 0x02);
   assert(glyphBitmap::levelsFor(glyphBitmap::Plane::GrayMSB, 2) == 0x00);
   assert(glyphBitmap::levelsFor(glyphBitmap::Plane::GrayLSB, 2) == 0x00);
+
+  // Publisher page-list parsing (nav + NCX) and label selection.
+  {
+    const auto nav = pagelist::parse(
+        "<nav epub:type=\"toc\"><ol><li><a href=\"c1.xhtml\">Chapter 1</a></li></ol></nav>"
+        "<nav epub:type=\"page-list\"><ol>"
+        "<li><a href=\"c1.xhtml#pg1\">1</a></li>"
+        "<li><a href=\"c1.xhtml#pg2\">2</a></li>"
+        "<li><a href=\"c2.xhtml#pg3\">iii</a></li></ol></nav>");
+    assert(nav.size() == 3);
+    assert(nav[0].href == "c1.xhtml#pg1" && nav[0].label == "1");
+    assert(nav[2].label == "iii");
+    const auto ncx = pagelist::parse(
+        "<pageList><pageTarget type=\"normal\" value=\"7\"><navLabel><text>7</text></navLabel>"
+        "<content src=\"c3.xhtml#pg7\"/></pageTarget></pageList>");
+    assert(ncx.size() == 1 && ncx[0].href == "c3.xhtml#pg7" && ncx[0].label == "7");
+    assert(pagelist::parse("<nav><ol><li><a href=\"x\">y</a></li></ol></nav>").empty());
+    const std::vector<std::pair<int, std::string>> resolved = {{0, "1"}, {0, "2"}, {2, "iii"}};
+    assert(pagelist::labelFor(resolved, 0, 0.0f) == "1");
+    assert(pagelist::labelFor(resolved, 0, 0.75f) == "2");
+    assert(pagelist::labelFor(resolved, 1, 0.5f) == "2");
+    assert(pagelist::labelFor(resolved, 2, 0.0f) == "2");
+    assert(pagelist::labelFor(resolved, 5, 0.0f) == "iii");
+    assert(pagelist::labelFor({}, 0, 0.0f).empty());
+  }
+  // Stable page numbers clamp and count up by fixed bytes.
+  assert(pagelist::stablePage(0, 0) == std::make_pair(0, 0));
+  assert(pagelist::stablePage(0, 2048) == std::make_pair(1, 1));
+  assert(pagelist::stablePage(2048, 10000) == std::make_pair(2, 5));
+  assert(pagelist::stablePage(999999, 10000) == std::make_pair(5, 5));
 
   std::printf("crossinkports: all ok\n");
   return 0;

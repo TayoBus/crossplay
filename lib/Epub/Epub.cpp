@@ -20,6 +20,7 @@
 #include <string_view>
 #include <vector>
 
+#include "Epub/PageList.h"
 #include "Epub/parsers/ContainerParser.h"
 #include "Epub/parsers/ContentOpfParser.h"
 #include "Epub/parsers/TocNavParser.h"
@@ -1325,4 +1326,26 @@ int Epub::resolveHrefToSpineIndex(const std::string& href) const {
       filenameMatch = i;
   }
   return filenameMatch;
+}
+
+std::string Epub::publisherPageLabel(const int spineIndex, const float chapterFraction) const {
+  if (!pageListLoaded_) {
+    pageListLoaded_ = true;
+    // Nav first (EPUB 3), NCX fallback (EPUB 2). Cap the read: page-lists
+    // are small; a multi-MB nav is not worth the heap for a label.
+    for (const std::string& item : {tocNavItem, tocNcxItem}) {
+      if (item.empty() || !pageList_.empty()) continue;
+      size_t size = 0;
+      if (!getItemSize(item, &size) || size == 0 || size > 2 * 1024 * 1024) continue;
+      uint8_t* data = readItemContentsToBytes(item, &size, true);
+      if (!data) continue;
+      const std::string doc(reinterpret_cast<char*>(data), size);
+      free(data);
+      for (const auto& entry : pagelist::parse(doc)) {
+        pageList_.push_back({resolveHrefToSpineIndex(entry.href), entry.label});
+      }
+    }
+    LOG_DBG("EBP", "Publisher page-list: %u entries", static_cast<unsigned>(pageList_.size()));
+  }
+  return pagelist::labelFor(pageList_, spineIndex, chapterFraction);
 }

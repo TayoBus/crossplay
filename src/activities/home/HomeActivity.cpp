@@ -28,6 +28,7 @@
 #include "RecentBooksStore.h"
 #include "components/UITheme.h"
 #include "util/BookCacheUtils.h"
+#include "util/FinishedBooksStore.h"
 #include "fontIds.h"
 
 // --- fork-local seam ---------------------------------------------------
@@ -729,13 +730,26 @@ void HomeActivity::showBookMenu(const int bookIndex) {
   if (bookIndex < 0 || bookIndex >= static_cast<int>(recentBooks.size()) || optionPopup.isActive()) return;
   const std::string path = recentBooks[bookIndex].path;
   const std::string title = recentBooks[bookIndex].title.empty() ? tr(STR_BOOK) : recentBooks[bookIndex].title;
-  const char* bookOptions[] = {tr(STR_OPEN), tr(STR_REMOVE_FROM_RECENTS), tr(STR_DELETE_CACHE)};
-  optionPopup.show(title.c_str(), bookOptions, 3, 0, [this, path](const int index) {
+  const bool finished = FinishedBooksStore::getInstance().isFinished(path);
+  const char* bookOptions[] = {tr(STR_OPEN), tr(STR_REMOVE_FROM_RECENTS), tr(STR_DELETE_CACHE),
+                               finished ? tr(STR_MARK_UNFINISHED) : tr(STR_MARK_FINISHED)};
+  optionPopup.show(title.c_str(), bookOptions, 4, 0, [this, path, finished](const int index) {
     if (index == 0) {
       onRecentBookSelected(path);
     } else if (index == 1) {
       RECENT_BOOKS.removeByPath(path);
       refreshAfterBookRemoved();
+    } else if (index == 3) {
+      // Mark as Finished (CrossInk port): manual finished list; marking
+      // also drops the book from recents, like reaching the end does.
+      if (finished) {
+        FinishedBooksStore::getInstance().unmarkFinished(path);
+        requestUpdate();
+      } else {
+        FinishedBooksStore::getInstance().markFinished(path);
+        RECENT_BOOKS.removeByPath(path);
+        refreshAfterBookRemoved();
+      }
     } else if (index == 2) {
       clearBookCache(path);
       coverRendered = false;

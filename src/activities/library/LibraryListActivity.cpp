@@ -26,6 +26,7 @@
 #include "components/icons/search32.h"
 #include "fontIds.h"
 #include "util/BookCacheUtils.h"
+#include "util/FinishedBooksStore.h"
 
 namespace fui = freeink::ui;
 
@@ -311,11 +312,14 @@ void LibraryListActivity::showRecentBookOptions(const int entry) {
     }
   }
 
-  const char* STORE_OPTIONS[] = {tr(STR_OPEN), tr(STR_REMOVE_FROM_RECENTS), tr(STR_DELETE), tr(STR_LIBRARY_REBUILD)};
-  const char* INDEX_OPTIONS[] = {tr(STR_OPEN), tr(STR_DELETE), tr(STR_LIBRARY_REBUILD)};
+  const bool finished = FinishedBooksStore::getInstance().isFinished(path);
+  const char* markLabel = finished ? tr(STR_MARK_UNFINISHED) : tr(STR_MARK_FINISHED);
+  const char* STORE_OPTIONS[] = {tr(STR_OPEN), tr(STR_REMOVE_FROM_RECENTS), tr(STR_DELETE), markLabel,
+                                 tr(STR_LIBRARY_REBUILD)};
+  const char* INDEX_OPTIONS[] = {tr(STR_OPEN), tr(STR_DELETE), markLabel, tr(STR_LIBRARY_REBUILD)};
   app.clearTapFlash();
-  optionPopup.show(tr(STR_LIBRARY), title.c_str(), isStoreRow ? STORE_OPTIONS : INDEX_OPTIONS, isStoreRow ? 4 : 3, 0,
-                   [this, path, title, isStoreRow](const int choice) {
+  optionPopup.show(tr(STR_LIBRARY), title.c_str(), isStoreRow ? STORE_OPTIONS : INDEX_OPTIONS, isStoreRow ? 5 : 4, 0,
+                   [this, path, title, isStoreRow, finished](const int choice) {
                      swallowHeldReleases();
                      switch (choice) {
                        case 0:
@@ -329,12 +333,29 @@ void LibraryListActivity::showRecentBookOptions(const int entry) {
                          }
                          break;
                        case 2:
-                         if (isStoreRow)
+                         if (isStoreRow) {
                            promptDeleteBookByPath(path, title);
-                         else
-                           promptRebuildIndex();
+                         } else if (finished) {
+                           FinishedBooksStore::getInstance().unmarkFinished(path);
+                           requestUpdate();
+                         } else {
+                           FinishedBooksStore::getInstance().markFinished(path);
+                           requestUpdate();
+                         }
                          break;
                        case 3:
+                         if (isStoreRow) {
+                           if (finished) {
+                             FinishedBooksStore::getInstance().unmarkFinished(path);
+                           } else {
+                             FinishedBooksStore::getInstance().markFinished(path);
+                           }
+                           requestUpdate();
+                         } else {
+                           promptRebuildIndex();
+                         }
+                         break;
+                       case 4:
                          if (isStoreRow) promptRebuildIndex();
                          break;
                        default:

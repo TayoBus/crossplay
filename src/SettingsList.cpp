@@ -198,6 +198,10 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
                              "touchReaderControls", StrId::STR_CAT_CONTROLS));
     emit(SettingInfo::Toggle(StrId::STR_DISABLE_TOUCHSCREEN, &CrossPointSettings::disableReaderTouchscreen,
                              "disableReaderTouchscreen", StrId::STR_CAT_CONTROLS));
+    emit(SettingInfo::Enum(StrId::STR_WORD_HOLD_ACTION, &CrossPointSettings::wordHoldAction,
+                           {StrId::STR_WORD_HOLD_SELECTION, StrId::STR_DICTIONARY, StrId::STR_BOOKMARK_OPTION,
+                            StrId::STR_NONE_OPT},
+                           "wordHoldAction", StrId::STR_CAT_CONTROLS));
     emit(SettingInfo::Enum(StrId::STR_NEXT_PAGE_GESTURE, &CrossPointSettings::pageTurnGesture,
                            {StrId::STR_TAP_AND_SWIPE, StrId::STR_TAP_ONLY, StrId::STR_SWIPE_ONLY,
                             StrId::STR_INVERTED_TAP, StrId::STR_DISABLED},

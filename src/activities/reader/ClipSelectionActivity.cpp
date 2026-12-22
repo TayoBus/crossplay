@@ -650,7 +650,9 @@ bool ClipSelectionActivity::handleButtons(const uint8_t buttons) {
 Rect ClipSelectionActivity::handleRect(const int index, const bool start) const {
   const WordBox& word = words[index];
   const Rect safe = UITheme::getInstance().getScreenSafeArea(renderer, true, false);
-  const int size = std::max(24, UITheme::getInstance().getMetrics().verticalSpacing * 2);
+  // CrossInk port: larger selection handles -- the drawn handle and its
+  // touch target share this rect, so both grow together.
+  const int size = std::max(36, UITheme::getInstance().getMetrics().verticalSpacing * 2);
   const bool left = start != word.isRtl;
   const int edge = left ? word.x : word.x + word.width;
   return Rect{std::clamp(edge - (left ? size : 0), safe.x, safe.x + safe.width - size),

@@ -352,4 +352,17 @@ inline int pinchStepDirection(float scale) {
   return 0;
 }
 
+// --- Word hold + dictionary fallback ------------------------------------
+// Word-hold setting -> action: 0 selection, 1 dictionary, 2 bookmark,
+// 3 none. Out-of-range values keep the default selection behaviour.
+inline int wordHoldActionFor(int setting) { return setting >= 0 && setting <= 3 ? setting : 0; }
+
+// Dictionary fallback: keep the chosen dictionary when it resolves;
+// otherwise fall back to the first installed one (-1 = none installed,
+// the caller opens selection instead of a dead-end message).
+inline int dictionaryFallbackIndex(bool chosenResolves, int installedCount) {
+  if (chosenResolves) return -2;  // keep chosen
+  return installedCount > 0 ? 0 : -1;
+}
+
 }  // namespace crossinkport

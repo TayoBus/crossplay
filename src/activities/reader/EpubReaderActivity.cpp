@@ -60,6 +60,7 @@
 #include "fontIds.h"
 #include "Epub/PageList.h"
 #include "util/CrossInkPortCore.h"
+#include "util/DictionaryRegistry.h"
 #include "util/PerBookReaderSettings.h"
 #include "util/PublisherFonts.h"
 #include "util/ShortcutChords.h"
@@ -539,12 +540,25 @@ void EpubReaderActivity::idlePrewarmTick() {
 }
 
 void EpubReaderActivity::openDictionaryWordSelect() {
-  if (SETTINGS.dictionaryName[0] == '\0') {
-    pendingLookupSelection = {};
-    showDictionaryMessage = true;
-    dictionaryMessageTime = millis();
-    requestUpdate();
-    return;
+  // Dictionary fallback (CrossInk port): an unset or stale dictionary
+  // choice falls back to the first installed dictionary (and is saved,
+  // so the settings row agrees); with none installed, selection opens
+  // instead of a dead-end message.
+  std::string basePath;
+  const bool chosenResolves =
+      SETTINGS.dictionaryName[0] != '\0' && DictionaryRegistry::resolveBasePath(SETTINGS.dictionaryName, basePath);
+  if (!chosenResolves) {
+    std::vector<DictionaryEntry> installed;
+    DictionaryRegistry::discover(installed);
+    const int fallback = crossinkport::dictionaryFallbackIndex(false, static_cast<int>(installed.size()));
+    if (fallback < 0) {
+      pendingLookupSelection = {};
+      startClipSelection(-1, -1, ClipSelectionActivity::Mode::Clip);
+      return;
+    }
+    strncpy(SETTINGS.dictionaryName, installed[fallback].name.c_str(), sizeof(SETTINGS.dictionaryName) - 1);
+    SETTINGS.dictionaryName[sizeof(SETTINGS.dictionaryName) - 1] = '\0';
+    SETTINGS.saveToFile();
   }
   startClipSelection(-1, -1, ClipSelectionActivity::Mode::Lookup);
 }
@@ -999,7 +1013,24 @@ void EpubReaderActivity::loop() {
       mappedInput.wasScreenLongPress(selectionX, selectionY)) {
     automaticPageTurnActive = false;
     pendingManualTurn = 0;
-    startClipSelection(selectionX, selectionY);
+    // Word-hold action (CrossInk port); selection handles live in
+    // ClipSelectionActivity either way.
+    switch (crossinkport::wordHoldActionFor(SETTINGS.wordHoldAction)) {
+      case 1:
+        startClipSelection(selectionX, selectionY, ClipSelectionActivity::Mode::Lookup);
+        break;
+      case 2:
+        addBookmark();
+        showBookmarkMessage = true;
+        bookmarkMessageTime = millis();
+        requestUpdate();
+        break;
+      case 3:
+        break;
+      default:
+        startClipSelection(selectionX, selectionY);
+        break;
+    }
     return;
   }
 

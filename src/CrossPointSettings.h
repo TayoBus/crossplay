@@ -353,6 +353,10 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // 1 = Publisher (EPUB page-list label, stable fallback), 2 = Stable
   // (fixed bytes-per-page, layout-independent). Shown in the status bar.
   uint8_t pageNumberMode = 0;
+  // Word-hold action (CrossInk port): what holding a word in the EPUB
+  // reader does. 0 = Selection (default, the previous behaviour),
+  // 1 = Dictionary, 2 = Bookmark, 3 = None.
+  uint8_t wordHoldAction = 0;
   // Short power button click behaviour
   uint8_t shortPwrBtn = IGNORE;
   // Power double click (see hasPowerDoubleClick()); Ignore disables the

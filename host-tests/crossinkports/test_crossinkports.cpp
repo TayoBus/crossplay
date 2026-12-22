@@ -220,6 +220,15 @@ int main() {
   assert(pagelist::stablePage(2048, 10000) == std::make_pair(2, 5));
   assert(pagelist::stablePage(999999, 10000) == std::make_pair(5, 5));
 
+  // Word-hold action mapping + dictionary fallback choice.
+  assert(wordHoldActionFor(0) == 0);
+  assert(wordHoldActionFor(1) == 1);
+  assert(wordHoldActionFor(3) == 3);
+  assert(wordHoldActionFor(9) == 0);
+  assert(dictionaryFallbackIndex(true, 2) == -2);
+  assert(dictionaryFallbackIndex(false, 2) == 0);
+  assert(dictionaryFallbackIndex(false, 0) == -1);
+
   std::printf("crossinkports: all ok\n");
   return 0;
 }

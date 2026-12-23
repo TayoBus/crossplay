@@ -29,6 +29,26 @@ constexpr int kTitleChapterGap = 8;
 constexpr int kFooterIconSize = 24;
 constexpr int kFooterIconTextGap = 18;
 constexpr int kStatsValueLabelGap = 1;
+constexpr int kFooterPairGap = 12;
+
+int readerTypeTextWidth(const int footerWidth) {
+  return std::max(1, footerWidth / 2 - kFooterPairGap - kFooterIconSize - kFooterIconTextGap);
+}
+
+// Reserve room for the tallest reader-type label (CrossInk v2.1.0 fix):
+// long labels wrap and center instead of truncating, and reserving the
+// tallest keeps the cover from moving when the dominant bucket changes.
+int readerTypeFooterHeight(const GfxRenderer& renderer, const int footerWidth) {
+  const int width = readerTypeTextWidth(footerWidth);
+  int lines = 1;
+  for (const StrId id :
+       {StrId::STR_STATS_NEW_READER, StrId::STR_STATS_MORNING_READER, StrId::STR_STATS_AFTERNOON_READER,
+        StrId::STR_STATS_EVENING_READER, StrId::STR_STATS_NIGHT_READER}) {
+    lines = std::max(
+        lines, static_cast<int>(renderer.wrappedText(UI_10_FONT_ID, I18n::getInstance().get(id), width, 4).size()));
+  }
+  return std::max(kFooterIconSize, lines * renderer.getLineHeight(UI_10_FONT_ID));
+}
 
 bool isWideScreen(const GfxRenderer& renderer) { return renderer.getScreenWidth() >= 560; }
 
@@ -46,7 +66,8 @@ DashboardLayout layoutForContent(const GfxRenderer& renderer, Rect content) {
   const int sidePad = std::min(DashboardMetrics::values.contentSidePadding, std::max(0, content.width / 2));
   content.x += sidePad;
   content.width -= 2 * sidePad;
-  const int footerH = std::max(kFooterIconSize, renderer.getLineHeight(UI_10_FONT_ID));
+  const int footerH = halClock.isAvailable() ? readerTypeFooterHeight(renderer, content.width)
+                                             : std::max(kFooterIconSize, renderer.getLineHeight(UI_10_FONT_ID));
   const Rect footer{content.x, content.y + content.height - footerH, content.width, footerH};
   const int textBottom = footer.y - kTitleChapterGap;
   const int textH = 2 * renderer.getLineHeight(UI_12_FONT_ID) + kTitleTopGap;  // title + author
@@ -181,20 +202,26 @@ void drawIconLabel(const GfxRenderer& renderer, const uint8_t* icon, const int i
 
 void drawRightAlignedIconLabel(const GfxRenderer& renderer, const uint8_t* icon, const int rightX, const int centerY,
                                const char* label, const int maxTextW, const bool inverted) {
-  const std::string visible = renderer.truncatedText(UI_10_FONT_ID, label, maxTextW);
-  const int labelW = renderer.getTextWidth(UI_10_FONT_ID, visible.c_str());
+  const auto lines = renderer.wrappedText(UI_10_FONT_ID, label, maxTextW, 4);
+  int labelW = 0;
+  for (const auto& line : lines) labelW = std::max(labelW, renderer.getTextWidth(UI_10_FONT_ID, line.c_str()));
   const int lineH = renderer.getLineHeight(UI_10_FONT_ID);
   const int textX = rightX - labelW;
   MinimalTheme::drawIconInk(renderer, icon, textX - kFooterIconTextGap - kFooterIconSize, centerY - kFooterIconSize / 2,
                             kFooterIconSize, inverted);
-  renderer.drawText(UI_10_FONT_ID, textX, centerY - lineH / 2, visible.c_str(), !inverted);
+  int y = centerY - static_cast<int>(lines.size()) * lineH / 2;
+  for (const auto& line : lines) {
+    const int w = renderer.getTextWidth(UI_10_FONT_ID, line.c_str());
+    renderer.drawText(UI_10_FONT_ID, textX + (labelW - w) / 2, y, line.c_str(), !inverted);
+    y += lineH;
+  }
 }
 
 void drawFooterStats(const GfxRenderer& renderer, const Rect& footer, const readingstats::HomeStats& stats,
                      const bool inverted) {
   const int centerY = footer.y + footer.height / 2;
   const int halfW = footer.width / 2;
-  constexpr int pairGap = 12;
+  constexpr int pairGap = kFooterPairGap;
   if (!halClock.isAvailable()) {
     char totalTime[40];
     char booksRead[16];

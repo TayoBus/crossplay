@@ -445,7 +445,6 @@ void MinimalTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCo
                                   const std::function<std::string(int index)>& buttonLabel,
                                   const std::function<UIIcon(int index)>& rowIcon, const int rowSpacing,
                                   const int rowHeight) const {
-  (void)rowIcon;
   if (buttonCount <= 0) return;
   // CrossInk's bordered panel with a triangle selection marker, laid out on
   // CrossPlay's menu rect so HomeActivity's touch rows stay aligned: rows
@@ -469,10 +468,22 @@ void MinimalTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCo
       renderer.fillPolygon(triangleXPoints, triangleYPoints, 3, true);
     }
     const std::string label = buttonLabel(i);
-    const auto visible = renderer.truncatedText(UI_12_FONT_ID, label.c_str(), panelW - 80);
-    const int textW = renderer.getTextWidth(UI_12_FONT_ID, visible.c_str());
     const int textY = rowY + (height - renderer.getLineHeight(UI_12_FONT_ID)) / 2;
-    renderer.drawText(UI_12_FONT_ID, panelX + (panelW - textW) / 2, textY, visible.c_str(), true);
+    const uint8_t* icon = (homeMenuIcons() && rowIcon != nullptr) ? menuIconBitmap(rowIcon(i)) : nullptr;
+    if (icon != nullptr) {
+      // Lyra's home icons, same 32px bitmaps: icon column after the
+      // selection triangle, label left-aligned beside it.
+      constexpr int kMenuIconSize = 32;
+      const int iconX = panelX + 36;
+      renderer.drawIcon(icon, iconX, rowY + (height - kMenuIconSize) / 2, kMenuIconSize);
+      const int textX = iconX + kMenuIconSize + 10;
+      const auto visible = renderer.truncatedText(UI_12_FONT_ID, label.c_str(), panelX + panelW - textX - 16);
+      renderer.drawText(UI_12_FONT_ID, textX, textY, visible.c_str(), true);
+    } else {
+      const auto visible = renderer.truncatedText(UI_12_FONT_ID, label.c_str(), panelW - 80);
+      const int textW = renderer.getTextWidth(UI_12_FONT_ID, visible.c_str());
+      renderer.drawText(UI_12_FONT_ID, panelX + (panelW - textW) / 2, textY, visible.c_str(), true);
+    }
   }
 }
 

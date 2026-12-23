@@ -100,4 +100,9 @@ class LyraTheme : public BaseTheme {
                            std::function<bool()> storeCoverBuffer) const override;
   void drawEmptyRecents(const GfxRenderer& renderer, const Rect rect) const;
   bool showsFileIcons() const override { return true; }
+
+ protected:
+  // 32px home-menu icon bitmap for a row, nullptr when none. Shared so
+  // Minimal-derived themes can draw the same icons Lyra does.
+  static const uint8_t* menuIconBitmap(UIIcon icon);
 };

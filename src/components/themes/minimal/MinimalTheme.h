@@ -65,4 +65,9 @@ class MinimalTheme : public LyraTheme {
   static const char* readerTypeLabel(const readingstats::HomeStats& stats);
   static const uint8_t* readerTypeIcon(const readingstats::HomeStats& stats);
   static void formatStreak(const readingstats::HomeStats& stats, char* buf, size_t len);
+
+ protected:
+  // Dashboard and its variants show Lyra's 32px home-menu icons;
+  // Minimal itself stays text-only, as CrossInk drew it.
+  virtual bool homeMenuIcons() const { return false; }
 };

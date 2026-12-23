@@ -37,7 +37,9 @@ constexpr int mainMenuIconSize = 32;
 constexpr int mainMenuColumns = 2;
 int coverWidth = 0;
 
-const uint8_t* iconForName(UIIcon icon) {
+}  // namespace
+
+const uint8_t* LyraTheme::menuIconBitmap(UIIcon icon) {
   switch (icon) {
     case UIIcon::Folder:
       return FolderIcon;
@@ -71,7 +73,6 @@ const uint8_t* iconForName(UIIcon icon) {
       return nullptr;
   }
 }
-}  // namespace
 
 void LyraTheme::fillBatteryIcon(const GfxRenderer& renderer, Rect rect, uint16_t percentage) const {
   const bool charging = gpio.isUsbConnected();
@@ -345,7 +346,7 @@ void LyraTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCount
 
     if (rowIcon != nullptr) {
       UIIcon icon = rowIcon(i);
-      const uint8_t* iconBitmap = iconForName(icon);
+      const uint8_t* iconBitmap = menuIconBitmap(icon);
       if (iconBitmap != nullptr) {
         renderer.drawIcon(iconBitmap, textX, textY, mainMenuIconSize);
         textX += mainMenuIconSize + hPaddingInSelection + 2;

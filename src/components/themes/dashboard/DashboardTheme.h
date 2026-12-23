@@ -31,5 +31,9 @@ class DashboardTheme : public MinimalTheme {
                            std::function<bool()> storeCoverBuffer) const override;
   int homeCoverThumbHeight(const GfxRenderer& renderer) const override;
 
+ protected:
+  bool homeMenuIcons() const override { return true; }
+
+ public:
   void drawSleepScreen(const GfxRenderer& renderer, const RecentBook& book, bool inverted) const;
 };

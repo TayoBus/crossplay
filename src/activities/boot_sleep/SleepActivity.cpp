@@ -8,6 +8,7 @@
 #include <FontCacheManager.h>
 #include <FsHelpers.h>
 #include <GfxRenderer.h>
+#include <HalClock.h>
 #include <HalDisplay.h>
 #include <HalGPIO.h>
 #include <HalStorage.h>
@@ -20,6 +21,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <ctime>
 #include <functional>
 #include <limits>
 #include <string>
@@ -27,7 +29,9 @@
 #include "CrossPointSettings.h"
 #include "CrossPointState.h"
 #include "RecentBooksStore.h"
+#include "activities/boot_sleep/SloppyClockCore.h"
 #include "activities/reader/ReaderUtils.h"
+#include "apps_local/ClockFloor.h"
 #include "apps_local/notes/NotesSleep.h"
 #include "components/UITheme.h"
 #include "components/themes/dashboard/DashboardTheme.h"
@@ -695,6 +699,33 @@ void releaseSdFontCachesForDecode(const GfxRenderer& renderer) {
   }
 }
 
+// Sloppy Clock drawing: thick polyline strokes with a stamped disc at every
+// joint, because drawLine's thickening spreads copies across the segment and
+// leaves the outside of a sharp corner (the 4, the 7) notched.
+void stampDisc(GfxRenderer& renderer, const int cx, const int cy, const int radius) {
+  for (int dy = -radius; dy <= radius; dy++) {
+    const int half = static_cast<int>(std::sqrt(static_cast<float>(radius * radius - dy * dy)));
+    renderer.drawLine(cx - half, cy + dy, cx + half, cy + dy, true);
+  }
+}
+
+void drawSloppyDigit(GfxRenderer& renderer, const int digit, const int boxX, const sloppyclock::Layout& layout,
+                     const uint32_t seed, const int index) {
+  const sloppyclock::DigitGlyph glyph = sloppyclock::glyphFor(digit);
+  const sloppyclock::Jitter jitter = sloppyclock::jitterFor(seed, index);
+  for (uint8_t s = 0; s < glyph.count; s++) {
+    const sloppyclock::Stroke stroke = glyph.strokes[s];
+    sloppyclock::Point prev{};
+    for (uint8_t i = 0; i < stroke.count; i++) {
+      const sloppyclock::Point pt = sloppyclock::transformPoint(stroke.points[i], boxX, layout.y, layout.digitW,
+                                                                layout.digitH, jitter, seed, index);
+      if (i > 0) renderer.drawLine(prev.x, prev.y, pt.x, pt.y, layout.strokeWidth, true);
+      stampDisc(renderer, pt.x, pt.y, layout.strokeWidth / 2);
+      prev = pt;
+    }
+  }
+}
+
 }  // namespace
 
 void SleepActivity::onEnter() {
@@ -779,6 +810,8 @@ void SleepActivity::onEnter() {
     case (CrossPointSettings::SLEEP_SCREEN_MODE::STATS_SLEEP):
     case (CrossPointSettings::SLEEP_SCREEN_MODE::POSTER_SLEEP):
       return renderThemeSleepScreen();
+    case (CrossPointSettings::SLEEP_SCREEN_MODE::SLOPPY_CLOCK_SLEEP):
+      return renderSloppyClockSleepScreen();
     case (CrossPointSettings::SLEEP_SCREEN_MODE::NOTE):
       // CrossPlay: the note chosen in Notes, drawn from its file now so it is
       // never an old picture of itself. No note, or a note since deleted, is
@@ -1226,4 +1259,82 @@ void SleepActivity::renderThemeSleepScreen() const {
     }
   }
   renderer.displayBuffer(HalDisplay::HALF_REFRESH);
+}
+
+void SleepActivity::renderSloppyClockSleepScreen() const {
+  const int screenW = renderer.getScreenWidth();
+  const int screenH = renderer.getScreenHeight();
+
+  // The RTC is the clock when it has ever been synced; a never-set RTC reads a
+  // plausible but wrong date, so without the sync flag only system time that
+  // clears the build-date floor (an NTP sync this boot, on a board with no
+  // RTC) counts. Neither means no clock: dashes, not a made-up time.
+  struct tm localTm{};
+  int64_t epoch = 0;
+  bool haveTime = false;
+  if (halClock.isAvailable() && SETTINGS.clockHasBeenSynced && halClock.localTime(localTm) &&
+      localTm.tm_year + 1900 >= 2020) {
+    haveTime = true;
+    epoch = static_cast<int64_t>(mktime(&localTm));
+  } else {
+    const time_t now = time(nullptr);
+    if (clockfloor::trusted(static_cast<int64_t>(now)) && localtime_r(&now, &localTm) != nullptr) {
+      haveTime = true;
+      epoch = static_cast<int64_t>(now);
+    }
+  }
+
+  const uint32_t seed = sloppyclock::seedFor(haveTime ? epoch : 0, static_cast<uint32_t>(millis()));
+  const sloppyclock::Layout layout = sloppyclock::layoutFor(screenW, screenH);
+  const bool twelveHour = SETTINGS.clockFormat == 1;
+  const sloppyclock::DisplayHour shown = sloppyclock::displayHour(localTm.tm_hour, twelveHour);
+
+  // -2 is the empty glyph: the blank leading slot of a 12-hour time.
+  int digits[4];
+  if (haveTime) {
+    digits[0] = shown.blankLeading ? -2 : shown.hour / 10;
+    digits[1] = shown.hour % 10;
+    digits[2] = localTm.tm_min / 10;
+    digits[3] = localTm.tm_min % 10;
+  } else {
+    digits[0] = digits[1] = digits[2] = digits[3] = sloppyclock::kDash;
+  }
+
+  renderer.clearScreen();
+  for (int i = 0; i < 4; i++) {
+    drawSloppyDigit(renderer, digits[i], layout.digitX(i), layout, seed, i);
+  }
+  // The colon leans with the rest: slot 4's jitter, two stamped dots.
+  const sloppyclock::Jitter colonJitter = sloppyclock::jitterFor(seed, 4);
+  const int colonCx = layout.colonX() + layout.colonW / 2 + (colonJitter.dx * layout.digitW) / 80;
+  const int colonDy = (colonJitter.dy * layout.digitW) / 80;
+  const int dotRadius = layout.strokeWidth * 3 / 4;
+  stampDisc(renderer, colonCx, layout.y + layout.digitH * 35 / 100 + colonDy, dotRadius);
+  stampDisc(renderer, colonCx, layout.y + layout.digitH * 65 / 100 + colonDy, dotRadius);
+
+  char dateLine[32];
+  if (haveTime && twelveHour) {
+    snprintf(dateLine, sizeof(dateLine), "%s  %04d-%02d-%02d", shown.pm ? "PM" : "AM", localTm.tm_year + 1900,
+             localTm.tm_mon + 1, localTm.tm_mday);
+  } else if (haveTime) {
+    snprintf(dateLine, sizeof(dateLine), "%04d-%02d-%02d", localTm.tm_year + 1900, localTm.tm_mon + 1, localTm.tm_mday);
+  } else {
+    snprintf(dateLine, sizeof(dateLine), "%s", tr(STR_CLOCK_SYNC));
+  }
+  const int dateY = layout.y + layout.digitH + screenH / 14;
+  renderer.drawCenteredText(UI_12_FONT_ID, dateY, dateLine, true, EpdFontFamily::BOLD);
+
+  // A seeded squiggle under the date, in the same hand as the digits.
+  const int textW = renderer.getTextWidth(UI_12_FONT_ID, dateLine, EpdFontFamily::BOLD);
+  const int squiggleY = dateY + 16;
+  int prevX = (screenW - textW) / 2;
+  int prevY = squiggleY + sloppyclock::jitterFor(seed, 10).dy / 2;
+  for (int x = prevX + 12; x <= prevX + textW; x += 12) {
+    const int y = squiggleY + sloppyclock::jitterFor(seed, 10 + (x - prevX) / 12).dy / 2;
+    renderer.drawLine(prevX, prevY, x, y, 3, true);
+    prevX = x;
+    prevY = y;
+  }
+
+  renderer.displayBuffer(kSleepClean);
 }

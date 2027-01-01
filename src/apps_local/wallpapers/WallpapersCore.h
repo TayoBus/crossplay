@@ -219,7 +219,9 @@ enum SleepScreenMode : uint8_t {
   kSleepEditorial = 13,
   kSleepStats = 14,
   kSleepPoster = 15,
-  kSleepModeCount = 16,
+  // CrossPlay's hand-drawn clock face.
+  kSleepSloppyClock = 16,
+  kSleepModeCount = 17,
 };
 
 // True when SleepActivity would draw /sleep.bmp for this combination.

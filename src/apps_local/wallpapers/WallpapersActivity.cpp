@@ -62,6 +62,8 @@ static_assert(wallpapers::kSleepStats == CrossPointSettings::SLEEP_SCREEN_MODE::
               "sleep mode mirror drifted");
 static_assert(wallpapers::kSleepPoster == CrossPointSettings::SLEEP_SCREEN_MODE::POSTER_SLEEP,
               "sleep mode mirror drifted");
+static_assert(wallpapers::kSleepSloppyClock == CrossPointSettings::SLEEP_SCREEN_MODE::SLOPPY_CLOCK_SLEEP,
+              "sleep mode mirror drifted");
 static_assert(wallpapers::kSleepModeCount == CrossPointSettings::SLEEP_SCREEN_MODE::SLEEP_SCREEN_MODE_COUNT,
               "a sleep screen mode was added upstream; WallpapersCore's mirror and its rules must be updated");
 

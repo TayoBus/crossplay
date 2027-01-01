@@ -223,6 +223,8 @@ const char* sleepScreenModeName(const uint8_t sleepScreenMode) {
       return "Stats";
     case kSleepPoster:
       return "Poster";
+    case kSleepSloppyClock:
+      return "Sloppy Clock";
     default:
       return "Unknown";
   }
@@ -291,6 +293,8 @@ const char* modeTakeoverNote(const uint8_t previousMode) {
       return "Was Stats, now Custom.";
     case kSleepPoster:
       return "Was Poster, now Custom.";
+    case kSleepSloppyClock:
+      return "Was Sloppy Clock, now Custom.";
     default:
       return nullptr;
   }

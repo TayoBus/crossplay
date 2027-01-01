@@ -31,6 +31,8 @@ class SleepActivity final : public Activity {
   void renderBlankSleepScreen() const;
   // CrossInk Minimal / Minimal Stats / Dashboard sleep screens.
   void renderThemeSleepScreen() const;
+  // CrossPlay: hand-drawn clock face (SloppyClockCore.h).
+  void renderSloppyClockSleepScreen() const;
 
   bool fromTimeout = false;
   // Cover + Transparent: the cover under the overlay, and the same cover while its gray planes are redrawn.

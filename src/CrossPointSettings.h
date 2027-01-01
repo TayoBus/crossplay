@@ -41,6 +41,9 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     EDITORIAL_SLEEP = 13,
     STATS_SLEEP = 14,
     POSTER_SLEEP = 15,
+    // CrossPlay: hand-drawn clock face (activities/boot_sleep/SloppyClockCore.h),
+    // appended so saved values keep theirs.
+    SLOPPY_CLOCK_SLEEP = 16,
     SLEEP_SCREEN_MODE_COUNT
   };
   enum SLEEP_SCREEN_COVER_MODE { FIT = 0, CROP = 1, SLEEP_SCREEN_COVER_MODE_COUNT };

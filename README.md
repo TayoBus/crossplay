@@ -76,6 +76,7 @@ the import lands a real pack instead of failing on an unreachable host.
 | **Underhand**    | The 2017 cult card game: bribe, sacrifice, dodge the police, summon a god.   |
 | **Wordle**       | Six guesses for the day's word, with every past day in an archive.           |
 | **Train Tracks** | Connect the two stations with a single continuous set of train tracks that matches every edge count. |
+| **2048**         | Swipe to slide, equal tiles merge. Make the 2048, then keep going.          |
 
 ### Apps
 

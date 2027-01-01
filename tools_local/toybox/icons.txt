@@ -497,3 +497,9 @@ traintracks = train-track
 # paintbrush blobs at small size and pen-tool carries fine interior detail.
 # Spliced into ToyboxIcons.h by hand (see the warning at the top of this file).
 sketchpad = pencil
+# 2048: `combine` is two tiles and the merge between them, which is the
+# whole game in one mark. Rejected: `grid-2x2` (connections owns the grid),
+# `hash` (sudoku), `layers` (a stack of cards, and nothing stacks here),
+# `binary` (reads as a settings screen). Spliced into ToyboxIcons.h by hand
+# (see the warning at the top of this file).
+game2048 = combine

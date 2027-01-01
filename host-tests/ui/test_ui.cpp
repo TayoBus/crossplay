@@ -18741,6 +18741,14 @@ void buildBooks(Rendered& out, const rstatsui::BooksModel& model, rstatsui::Titl
   rstatsui::buildBooks(screen, model, titles);
 }
 
+void buildAnalytics(Rendered& out, const rstatsui::AnalyticsModel& model) {
+  const fui::DeviceContext ctx = device();
+  const fui::InputSnapshot noInput{};
+  toybox::Frame frame(out.target, ctx, noInput, out.interactions);
+  toybox::Screen screen(frame, toybox::themeTokens());
+  rstatsui::buildAnalytics(screen, model);
+}
+
 const FakeTarget::TextRun* runOf(const Rendered& out, const char* exact) {
   for (const auto& run : out.target.texts) {
     if (run.text == exact) return &run;
@@ -18819,9 +18827,12 @@ void testReadingStatsDoorOpensTheYearAndNothingSitsOnIt() {
   rstats::buildMain(out, rstats::weekModel(rstats::kBooks, rstats::kBookCount), titles);
   const fui::DeviceContext ctx = device();
   const int doorY = ctx.height - toybox::kMargin - toybox::kPillHeight / 2;
-  CHECK(out.tap(ctx.width / 2, doorY).action == rstatsui::ActionAllBooks);
-  CHECK(out.tap(toybox::kMargin + 4, doorY).action == rstatsui::ActionAllBooks);
+  // Two doors share the foot: analytics on the left, the year on the right.
+  CHECK(out.tap(toybox::kMargin + 4, doorY).action == rstatsui::ActionAnalytics);
+  CHECK(out.tap(ctx.width / 4, doorY).action == rstatsui::ActionAnalytics);
+  CHECK(out.tap(3 * ctx.width / 4, doorY).action == rstatsui::ActionAllBooks);
   CHECK(out.tap(ctx.width - toybox::kMargin - 4, doorY).action == rstatsui::ActionAllBooks);
+  CHECK(rstats::runOf(out, "ANALYTICS") != nullptr);
   CHECK(rstats::runOf(out, "ALL 11 BOOKS") != nullptr);
   // The rows the screen showed are the newest, in order, and none of them
   // reaches the door or the foot of the panel.
@@ -18848,6 +18859,11 @@ void testReadingStatsAShortYearHasNoDoor() {
   rstatsui::Titles titles;
   rstats::buildMain(out, rstats::weekModel(rstats::kBooks, 2), titles);
   CHECK(!out.has(rstatsui::ActionAllBooks));
+  // The analytics door is there whether or not the year needs one.
+  CHECK(out.has(rstatsui::ActionAnalytics));
+  const fui::DeviceContext ctx = device();
+  CHECK(out.tap(ctx.width / 2, ctx.height - toybox::kMargin - toybox::kPillHeight / 2).action ==
+        rstatsui::ActionAnalytics);
   CHECK(titles.count == 2);
   CHECK(rstats::runOf(out, "2 BOOKS") != nullptr);
   Rendered one;
@@ -18911,6 +18927,79 @@ void testReadingStatsBooksPageThroughTheYear() {
   rstats::buildBooks(second, model, page2);
   CHECK(page2.count == rstats::kBookCount - perPage);
   CHECK(std::string(page2.slots[0].title) == rstats::kBooks[perPage].title);
+}
+
+void testReadingStatsAnalyticsHeatmapTotalsAndAchievements() {
+  const rstatsui::AchievementRow rows[] = {
+      {"7 DAY STREAK", 7, 7, true},   {"30 DAY STREAK", 8, 30, false}, {"100 DAY STREAK", 8, 100, false},
+      {"10 HOURS", 10, 10, true},     {"50 HOURS", 12, 50, false},    {"100 HOURS", 12, 100, false},
+      {"5 BOOKS", 5, 5, true},        {"12 BOOKS", 5, 12, false},     {"25 BOOKS", 5, 25, false},
+      {"60 MIN DAY", 60, 60, true},
+  };
+  rstatsui::AnalyticsModel model;
+  model.year = 2026;
+  for (int i = 0; i < rstatsui::kHeatWeeks * 7; ++i) model.level[i] = static_cast<uint8_t>(i % 5);
+  // This week's last three days have not happened.
+  for (int i = rstatsui::kHeatWeeks * 7 - 3; i < rstatsui::kHeatWeeks * 7; ++i) model.level[i] = rstatsui::kHeatFuture;
+  model.todayCell = rstatsui::kHeatWeeks * 7 - 4;
+  std::snprintf(model.month[0], sizeof(model.month[0]), "MAY");
+  std::snprintf(model.month[5], sizeof(model.month[5]), "JUN");
+  std::snprintf(model.month[25], sizeof(model.month[25]), "NOV");
+  model.windowSeconds = 12 * 3600;
+  model.activeDays = 42;
+  model.bestDaySeconds = 95 * 60;
+  std::snprintf(model.bestDay, sizeof(model.bestDay), "3 OCT");
+  model.currentStreak = 2;
+  model.longestStreak = 8;
+  model.booksThisYear = 5;
+  model.achievements = rows;
+  model.achievementCount = 10;
+
+  Rendered out;
+  rstats::buildAnalytics(out, model);
+  CHECK(drewText(out, "ANALYTICS"));
+  CHECK(rstats::runOf(out, "LAST 26 WEEKS") != nullptr);
+  CHECK(rstats::runOf(out, "MAY") != nullptr && rstats::runOf(out, "JUN") != nullptr);
+  CHECK(rstats::runOf(out, "NOV") != nullptr);
+  for (const char* legend : {"0", "<15", "<30", "<60", "60+"}) {
+    CHECK(rstats::runOf(out, legend) != nullptr);
+  }
+  CHECK(rstats::runOf(out, "12.0 HR") != nullptr);
+  CHECK(rstats::runOf(out, "IN 1000 DAYS") != nullptr);
+  CHECK(rstats::runOf(out, "42") != nullptr);
+  CHECK(rstats::runOf(out, "ACTIVE DAYS") != nullptr);
+  CHECK(rstats::runOf(out, "1.5 HR") != nullptr);
+  CHECK(rstats::runOf(out, "BEST 3 OCT") != nullptr);
+  CHECK(rstats::runOf(out, "2") != nullptr);
+  CHECK(rstats::runOf(out, "8") != nullptr);
+  CHECK(rstats::runOf(out, "FINISHED 2026") != nullptr);
+  CHECK(rstats::runOf(out, "ACHIEVEMENTS") != nullptr);
+  CHECK(rstats::runOf(out, "4/10") != nullptr);
+  // Earned labels knock out of black; locked ones stay ink on paper.
+  const FakeTarget::TextRun* earned = rstats::runOf(out, "7 DAY STREAK");
+  const FakeTarget::TextRun* locked = rstats::runOf(out, "30 DAY STREAK");
+  CHECK(earned != nullptr && earned->color == fui::Color::White);
+  CHECK(locked != nullptr && locked->color == fui::Color::Black);
+  CHECK(rstats::runOf(out, "8/30") != nullptr);
+  // Every achievement is drawn, and nothing leaves the panel.
+  for (const rstatsui::AchievementRow& row : rows) CHECK(rstats::runOf(out, row.label) != nullptr);
+  const fui::DeviceContext ctx = device();
+  bool inside = true;
+  for (const auto& run : out.target.texts) {
+    inside = inside && run.rect.x >= 0 && run.rect.right() <= ctx.width && run.rect.bottom() <= ctx.height;
+  }
+  CHECK(inside);
+  // The dithered heats are the level-0 and level-2 cells plus their legend
+  // squares; the future days draw nothing.
+  int dithered = 0;
+  for (const fui::Paint& paint : out.target.fillPaints) {
+    if (paint.kind == fui::PaintKind::Dither) ++dithered;
+  }
+  int expected = 2;  // legend
+  for (int i = 0; i < rstatsui::kHeatWeeks * 7; ++i) {
+    if (model.level[i] == 0 || model.level[i] == 2) ++expected;
+  }
+  CHECK(dithered == expected);
 }
 
 // The title fitter, at the fake metric: lines within the box, never more than
@@ -19357,6 +19446,7 @@ int main() {
   testReadingStatsFirstRunSaysWhatWillAppear();
   testReadingStatsWithoutAClockShowsOnlyHowToSetIt();
   testReadingStatsBooksPageThroughTheYear();
+  testReadingStatsAnalyticsHeatmapTotalsAndAchievements();
   testReadingStatsTitlesFitTheirBox();
 
   std::printf("chrome probe: %d header renders measured, %d renders had no band\n", chromeScreensMeasured,

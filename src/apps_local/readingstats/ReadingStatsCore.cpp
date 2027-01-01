@@ -501,17 +501,26 @@ bool Tally::anyInChart() const {
   return false;
 }
 
-int load(Tally& tally, ByteFile* sessions, ByteFile* finished) {
+int load(Tally& tally, ByteFile* sessions, ByteFile* finished, const bool fullWindow) {
   int read = 0;
   if (sessions != nullptr) {
+    struct Probe {
+      Tally* tally;
+      bool fullWindow;
+    } probe{&tally, fullWindow};
     read += scanSessions(
         *sessions,
         [](const Session& session, void* context) {
-          auto* t = static_cast<Tally*>(context);
-          t->addSession(session);
-          return !t->settledBefore(session.day);
+          auto* p = static_cast<Probe*>(context);
+          p->tally->addSession(session);
+          if (!p->fullWindow) return !p->tally->settledBefore(session.day);
+          // The whole window, and no further: once every record still unread
+          // is older than the window's edge (the order slack covers a time
+          // zone change), addSession would drop the rest anyway.
+          const int32_t complete = session.day + kOrderSlackDays;
+          return complete >= p->tally->today() - (kStreakWindow - 1);
         },
-        &tally);
+        &probe);
   }
   // The finished file is read whole: a book a year is a few KB, and reading all
   // of it means no clock that ever stepped backwards can hide one.
@@ -524,14 +533,78 @@ int load(Tally& tally, ByteFile* sessions, ByteFile* finished) {
   return read;
 }
 
+// --- Analytics ---------------------------------------------------------------
+
+Analytics analyze(const Tally& tally) {
+  Analytics out;
+  out.currentStreak = tally.streak();
+  out.booksThisYear = static_cast<int>(tally.books().size());
+  int run = 0;
+  // Oldest first, so a streak is a run and the best day is the first day that
+  // reached its total.
+  for (int32_t day = tally.today() - (kStreakWindow - 1); day <= tally.today(); ++day) {
+    const uint32_t seconds = tally.secondsOn(day);
+    out.windowSeconds += seconds;
+    if (seconds > 0) ++out.activeDays;
+    if (seconds > out.bestDaySeconds) {
+      out.bestDaySeconds = seconds;
+      out.bestDay = day;
+    }
+    run = seconds >= kCountedSeconds ? run + 1 : 0;
+    if (run > out.longestStreak) out.longestStreak = run;
+  }
+  return out;
+}
+
+void achievements(const Analytics& analytics, Achievement out[kAchievementCount]) {
+  struct Spec {
+    AchievementKind kind;
+    const char* label;
+    int target;
+  };
+  static constexpr Spec kSpecs[kAchievementCount] = {
+      {AchievementKind::Streak, "7 DAY STREAK", 7},     {AchievementKind::Streak, "30 DAY STREAK", 30},
+      {AchievementKind::Streak, "100 DAY STREAK", 100}, {AchievementKind::Hours, "10 HOURS", 10},
+      {AchievementKind::Hours, "50 HOURS", 50},         {AchievementKind::Hours, "100 HOURS", 100},
+      {AchievementKind::Books, "5 BOOKS", 5},           {AchievementKind::Books, "12 BOOKS", 12},
+      {AchievementKind::Books, "25 BOOKS", 25},         {AchievementKind::BigDay, "60 MIN DAY", 60},
+  };
+  for (int i = 0; i < kAchievementCount; ++i) {
+    int progress = 0;
+    switch (kSpecs[i].kind) {
+      case AchievementKind::Streak:
+        progress = analytics.longestStreak;
+        break;
+      case AchievementKind::Hours:
+        progress = static_cast<int>(analytics.windowSeconds / 3600);
+        break;
+      case AchievementKind::Books:
+        progress = analytics.booksThisYear;
+        break;
+      case AchievementKind::BigDay:
+        progress = static_cast<int>(analytics.bestDaySeconds / 60);
+        break;
+    }
+    out[i].kind = kSpecs[i].kind;
+    out[i].label = kSpecs[i].label;
+    out[i].target = kSpecs[i].target;
+    out[i].progress = std::min(progress, kSpecs[i].target);
+    out[i].earned = progress >= kSpecs[i].target;
+  }
+}
+
 // --- Words -------------------------------------------------------------------
 
-void formatDay(const int32_t day, char* out, const size_t size) {
+const char* monthName(const int month) {
   static constexpr const char* kMonths[] = {"JAN", "FEB", "MAR", "APR", "MAY", "JUN",
                                             "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"};
+  return kMonths[((month - 1) % 12 + 12) % 12];
+}
+
+void formatDay(const int32_t day, char* out, const size_t size) {
   int y = 0, m = 0, d = 0;
   civilFromDays(day, y, m, d);
-  std::snprintf(out, size, "%d %s", d, kMonths[(m - 1) % 12]);
+  std::snprintf(out, size, "%d %s", d, monthName(m));
 }
 
 char weekdayLetter(const int32_t day) {

@@ -4,12 +4,15 @@
 // model in, a drawn frame out, no renderer and no Activity, so host-tests/ui/
 // can assert what they drew and what they made tappable.
 //
-// Two screens:
+// Three screens:
 //
-//   main    this week's reading time, the streak, two weeks of minutes a day,
-//           and the books finished this year with the day each was finished
-//   books   every book finished this year, a page at a time, when the main
-//           screen has more than its rows can hold
+//   main       this week's reading time, the streak, two weeks of minutes a
+//              day, and the books finished this year with the day each was
+//              finished; doors at its foot to the other two
+//   books      every book finished this year, a page at a time, when the main
+//              screen has more than its rows can hold
+//   analytics  half a year as a heatmap, the window's totals, and the
+//              achievements those totals have earned
 //
 // Each is drawn in TWO PASSES over one frame, because it speaks two faces and a
 // target has three slots. buildMain()/buildBooks() draw everything that is the
@@ -27,7 +30,8 @@ namespace rstatsui {
 namespace fui = freeink::ui;
 
 enum : fui::ActionId {
-  ActionAllBooks = 420,  // the door at the foot of the main screen's list
+  ActionAllBooks = 420,   // the door at the foot of the main screen's list
+  ActionAnalytics = 421,  // its neighbour, always there once the clock is set
 };
 
 constexpr int kChartCells = 14;
@@ -89,6 +93,43 @@ struct BooksModel {
 void buildBooks(toybox::Screen& screen, const BooksModel& model, Titles& titles);
 // How many books one page of the books screen holds.
 int booksPerPage(const fui::DeviceContext& device);
+
+// The heatmap: a column a week, Sunday at the top, the current week last.
+// `level` is column-major (week * 7 + weekday) in the core's 0..4 heat;
+// kHeatFuture marks the days of this week that have not happened, which draw
+// as paper where a read-nothing day draws its faintest gray.
+constexpr int kHeatWeeks = 26;
+constexpr uint8_t kHeatFuture = 255;
+constexpr int kMaxAchievements = 10;
+
+struct AchievementRow {
+  const char* label = nullptr;
+  int progress = 0;
+  int target = 0;
+  bool earned = false;
+};
+
+struct AnalyticsModel {
+  int year = 0;
+  uint8_t level[kHeatWeeks * 7] = {};
+  // The month a column starts in, where it changes from the column before:
+  // "MAR", or empty for no label. The first column is always labelled.
+  char month[kHeatWeeks][4] = {};
+  // Which cell is today, column-major, or -1.
+  int todayCell = -1;
+  // The tally window's totals. bestDay is "12 MAR", or empty with no reading.
+  uint32_t windowSeconds = 0;
+  int activeDays = 0;
+  uint32_t bestDaySeconds = 0;
+  char bestDay[16] = {};
+  int currentStreak = 0;
+  int longestStreak = 0;
+  int booksThisYear = 0;
+  const AchievementRow* achievements = nullptr;
+  int achievementCount = 0;
+};
+
+void buildAnalytics(toybox::Screen& screen, const AnalyticsModel& model);
 
 // The second pass: every title in its box, in whatever three cuts are bound.
 void drawTitles(fui::DrawTarget& target, const Titles& titles);

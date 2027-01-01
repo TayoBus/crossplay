@@ -30,21 +30,29 @@ class ReadingStatsActivity final : public Activity {
   void render(RenderLock&&) override;
 
  private:
-  enum class View { Main, Books };
+  enum class View { Main, Books, Analytics };
 
   void load();
+  void buildRows();
+  // First entry reads the tally's whole window into a fresh tally (the main
+  // screen's early-stopped read would truncate the totals); after that the
+  // fuller tally simply stays, its main-screen numbers unchanged.
+  void openAnalytics();
   rstatsui::MainModel mainModel() const;
+  rstatsui::AnalyticsModel analyticsModel() const;
   int pageCount() const;
   void showPage(int page);
 
   View view_ = View::Main;
   bool clockSet_ = false;
+  bool fullWindow_ = false;
   // 4KB of day totals and the year's books; held only while the app is open.
   std::unique_ptr<readingstats::Tally> tally_;
   std::vector<std::string> dates_;  // "12 MAR", one per book, same order
   std::vector<rstatsui::BookRow> rows_;
   int page_ = 0;
   std::string pageLabel_;
+  mutable rstatsui::AchievementRow achievementRows_[rstatsui::kMaxAchievements];
 
   toybox::Interactions interactions_;
   bool interactionsReady_ = false;

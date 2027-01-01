@@ -101,10 +101,11 @@ if calls and comments:
         check(comments[0] == opener + 1 and call == opener + 2,
               "the call is not the first statement of flushReaderSession(): it must run before the early return")
 
-# Nothing else under src/activities knows Reading Stats exists.
+# Nothing else under src/activities knows Reading Stats exists, bar the
+# settings screen's backup/restore door (backupStats/restoreStats).
 others = subprocess.run(["git", "grep", "-l", "-i", "readingstats", "--", "src/activities"],
                         capture_output=True, text=True).stdout.split()
-check(others == [reader] or (not others and not calls),
+check(others == [reader, "src/activities/settings/SettingsActivity.cpp"] or (not others and not calls),
       "Reading Stats reaches into upstream's activities beyond the seam: %s" % others)
 
 # Against upstream: the file minus the seam is upstream's file.

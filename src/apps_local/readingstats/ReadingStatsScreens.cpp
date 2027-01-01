@@ -190,23 +190,27 @@ void booksSection(toybox::Screen& screen, const int16_t top, const MainModel& mo
   if (model.bookCount <= 0) {
     screen.target().text(toybox::inkCentred(fui::makeRect(body.x, y, body.width, 40), toybox::kTileCut), "NONE YET",
                          styleOf(toybox::kTileFont, fui::TextAlign::Left));
-    return;
   }
 
-  const int room = body.bottom() - y;
+  // The foot always holds the analytics door, and the all-books door beside
+  // it when the year outgrows the rows above them.
+  const int room = body.bottom() - y - kDoorHeight - toybox::kGutter;
   int rows = room / kBookRowHeight;
-  bool door = false;
-  if (model.bookCount > rows) {
-    door = true;
-    rows = (room - kDoorHeight - toybox::kGutter) / kBookRowHeight;
-    if (rows < 0) rows = 0;
-  }
+  if (rows < 0) rows = 0;
+  const bool door = model.bookCount > rows;
   for (int i = 0; i < rows && i < model.bookCount; ++i) {
     const fui::Rect row = fui::makeRect(body.x, y, body.width, kBookRowHeight);
-    // A rule between rows, and above the door; none under the last book.
-    bookRow(screen, row, model.books[i], titles, (i + 1 < rows && i + 1 < model.bookCount) || door);
+    // A rule between rows; none under the last book, the doors sit below it.
+    bookRow(screen, row, model.books[i], titles, i + 1 < rows && i + 1 < model.bookCount);
     y = static_cast<int16_t>(y + kBookRowHeight);
   }
+  const int16_t doorY = static_cast<int16_t>(body.bottom() - kDoorHeight);
+  const int16_t half = static_cast<int16_t>((body.width - toybox::kGutter) / 2);
+  fui::ButtonProps analytics;
+  analytics.label = "ANALYTICS";
+  analytics.action = ActionAnalytics;
+  analytics.styles = toybox::rowStyles();
+  screen.button(analytics, fui::makeRect(body.x, doorY, door ? half : body.width, kDoorHeight));
   if (door) {
     char doorLabel[32];
     std::snprintf(doorLabel, sizeof(doorLabel), "ALL %d BOOKS", model.bookCount);
@@ -214,8 +218,8 @@ void booksSection(toybox::Screen& screen, const int16_t top, const MainModel& mo
     button.label = doorLabel;
     button.action = ActionAllBooks;
     button.styles = toybox::rowStyles();
-    screen.button(button,
-                  fui::makeRect(body.x, static_cast<int16_t>(body.bottom() - kDoorHeight), body.width, kDoorHeight));
+    screen.button(button, fui::makeRect(static_cast<int16_t>(body.x + half + toybox::kGutter), doorY,
+                                        static_cast<int16_t>(body.width - half - toybox::kGutter), kDoorHeight));
   }
 }
 
@@ -302,6 +306,199 @@ void buildBooks(toybox::Screen& screen, const BooksModel& model, Titles& titles)
     const bool more = i + 1 < perPage && model.first + i + 1 < model.count;
     bookRow(screen, row, model.books[model.first + i], titles, more);
     y = static_cast<int16_t>(y + kBookRowHeight);
+  }
+}
+
+namespace {
+
+// Five heats from two grays and black: dithered, solid, dithered, solid,
+// black. A day still to come is paper, which no heat is.
+fui::Paint heatPaint(const uint8_t level) {
+  switch (level) {
+    case 0:
+      return fui::Paint::dither(fui::Color::LightGray);
+    case 1:
+      return fui::Paint::solid(fui::Color::LightGray);
+    case 2:
+      return fui::Paint::dither(fui::Color::DarkGray);
+    case 3:
+      return fui::Paint::solid(fui::Color::DarkGray);
+    default:
+      return kInk;
+  }
+}
+
+void sectionLabel(toybox::Screen& screen, const int16_t y, const char* left, const char* right) {
+  const fui::Rect body = screen.body();
+  const fui::Rect row = fui::makeRect(body.x, y, body.width, kSectionLabelHeight);
+  screen.target().text(toybox::inkCentred(row, toybox::kTileCut), left,
+                       styleOf(toybox::kTileFont, fui::TextAlign::Left));
+  if (right != nullptr) {
+    screen.target().text(toybox::inkCentred(row, toybox::kTileCut), right,
+                         styleOf(toybox::kTileFont, fui::TextAlign::Right));
+  }
+  hairline(screen, body.x, static_cast<int16_t>(row.bottom()), body.width);
+}
+
+// One profile total: the number in the UI cut, what it counts under it.
+void profileCell(toybox::Screen& screen, const fui::Rect& cell, const char* value, const char* label) {
+  screen.target().text(toybox::inkCentred(fui::makeRect(cell.x, cell.y, cell.width, 32), toybox::kUiCut), value,
+                       styleOf(toybox::kUiFont, fui::TextAlign::Left));
+  screen.target().text(toybox::inkCentred(fui::makeRect(cell.x, static_cast<int16_t>(cell.y + 34), cell.width, 22),
+                                          toybox::kTileCut),
+                       label, styleOf(toybox::kTileFont, fui::TextAlign::Left));
+}
+
+}  // namespace
+
+void buildAnalytics(toybox::Screen& screen, const AnalyticsModel& model) {
+  chrome(screen, "ANALYTICS", nullptr);
+  const fui::Rect body = screen.body();
+  int16_t y = body.y;
+
+  sectionLabel(screen, y, "LAST 26 WEEKS", "MINUTES A DAY");
+  y = static_cast<int16_t>(y + kSectionLabelHeight + 1);
+
+  // The grid. A column a week at 14px a cell and 2 between on the 480 panel,
+  // weekday letters down its left, month names over the columns they start.
+  constexpr int kGap = 2;
+  constexpr int kWeekdayWidth = 22;
+  int cell = (body.width - kWeekdayWidth - (kHeatWeeks - 1) * kGap) / kHeatWeeks;
+  if (cell > 16) cell = 16;
+  if (cell < 8) cell = 8;
+  const int gridWidth = kHeatWeeks * cell + (kHeatWeeks - 1) * kGap;
+  const int gridX = body.x + kWeekdayWidth + (body.width - kWeekdayWidth - gridWidth) / 2;
+  const int monthY = y + 2;
+  for (int week = 0; week < kHeatWeeks; ++week) {
+    if (model.month[week][0] == '\0') continue;
+    int x = gridX + week * (cell + kGap);
+    if (x + 34 > body.right()) x = body.right() - 34;
+    screen.target().text(
+        toybox::inkCentred(fui::makeRect(static_cast<int16_t>(x), static_cast<int16_t>(monthY), 34, 20),
+                                            toybox::kTileCut),
+                         model.month[week], styleOf(toybox::kTileFont, fui::TextAlign::Left));
+  }
+  const int gridY = monthY + 22;
+  static constexpr char kWeekdayLetters[] = "SMTWTFS";
+  for (int weekday = 0; weekday < 7; ++weekday) {
+    const int rowY = gridY + weekday * (cell + kGap);
+    char letter[2] = {kWeekdayLetters[weekday], '\0'};
+    screen.target().text(
+        toybox::inkCentred(fui::makeRect(body.x, static_cast<int16_t>(rowY), kWeekdayWidth, static_cast<int16_t>(cell)),
+                           toybox::kTileCut),
+        letter, styleOf(toybox::kTileFont, fui::TextAlign::Center));
+    for (int week = 0; week < kHeatWeeks; ++week) {
+      const int index = week * 7 + weekday;
+      const uint8_t level = model.level[index];
+      if (level == kHeatFuture) continue;
+      const fui::Rect box = fui::makeRect(static_cast<int16_t>(gridX + week * (cell + kGap)),
+                                          static_cast<int16_t>(rowY), static_cast<int16_t>(cell),
+                                          static_cast<int16_t>(cell));
+      screen.target().fill(box, heatPaint(level));
+      if (index == model.todayCell) screen.target().stroke(box, kInk, 2);
+    }
+  }
+  y = static_cast<int16_t>(gridY + 7 * cell + 6 * kGap + 8);
+
+  // The legend, in the grid's own paints: what each gray is worth.
+  static constexpr const char* kLegend[] = {"0", "<15", "<30", "<60", "60+"};
+  int legendX = gridX;
+  for (int level = 0; level < 5; ++level) {
+    screen.target().fill(fui::makeRect(static_cast<int16_t>(legendX), y, static_cast<int16_t>(cell),
+                                       static_cast<int16_t>(cell)),
+                         heatPaint(static_cast<uint8_t>(level)));
+    screen.target().text(toybox::inkCentred(fui::makeRect(static_cast<int16_t>(legendX + cell + 4), y, 40,
+                                                          static_cast<int16_t>(cell)),
+                                            toybox::kTileCut),
+                         kLegend[level], styleOf(toybox::kTileFont, fui::TextAlign::Left));
+    legendX += cell + 4 + 40 + 8;
+  }
+  y = static_cast<int16_t>(y + cell + 14);
+
+  // The profile: three across, two down. Totals cover the tally's window,
+  // which the first label names rather than calling it all time.
+  char total[24];
+  const uint32_t tenths = static_cast<uint32_t>((static_cast<uint64_t>(model.windowSeconds) * 10) / 3600);
+  if (model.windowSeconds < 3600) {
+    std::snprintf(total, sizeof(total), "%u MIN", static_cast<unsigned>(minutesOf(model.windowSeconds)));
+  } else if (tenths < 1000) {
+    std::snprintf(total, sizeof(total), "%u.%u HR", static_cast<unsigned>(tenths / 10),
+                  static_cast<unsigned>(tenths % 10));
+  } else {
+    std::snprintf(total, sizeof(total), "%u HR", static_cast<unsigned>(model.windowSeconds / 3600));
+  }
+  char active[24];
+  std::snprintf(active, sizeof(active), "%d", model.activeDays);
+  char best[24];
+  // Hours with a tenth past the hour, like the total: "23 HR 59 MIN" is wider
+  // than a profile column in the UI cut, as the titlefit sweep measures.
+  if (model.bestDaySeconds < 3600) {
+    std::snprintf(best, sizeof(best), "%u MIN", static_cast<unsigned>(minutesOf(model.bestDaySeconds)));
+  } else {
+    const uint32_t bestTenths = static_cast<uint32_t>((static_cast<uint64_t>(model.bestDaySeconds) * 10) / 3600);
+    std::snprintf(best, sizeof(best), "%u.%u HR", static_cast<unsigned>(bestTenths / 10),
+                  static_cast<unsigned>(bestTenths % 10));
+  }
+  char bestLabel[32];
+  if (model.bestDay[0] != '\0') {
+    std::snprintf(bestLabel, sizeof(bestLabel), "BEST %s", model.bestDay);
+  } else {
+    std::snprintf(bestLabel, sizeof(bestLabel), "BEST DAY");
+  }
+  char streak[24];
+  // The streaks are bare numbers: their labels say what they count, and
+  // "999+ DAYS" does not fit the column in the UI cut.
+  std::snprintf(streak, sizeof(streak), model.currentStreak >= 999 ? "%d+" : "%d", model.currentStreak);
+  char longest[24];
+  std::snprintf(longest, sizeof(longest), "%d", model.longestStreak);
+  char books[24];
+  std::snprintf(books, sizeof(books), "%d", model.booksThisYear);
+  char booksLabel[32];
+  std::snprintf(booksLabel, sizeof(booksLabel), "FINISHED %d", model.year);
+  const char* values[6] = {total, active, best, streak, longest, books};
+  const char* labels[6] = {"IN 1000 DAYS", "ACTIVE DAYS", bestLabel, "CURRENT STREAK", "LONGEST STREAK", booksLabel};
+  const int16_t colWidth = static_cast<int16_t>(body.width / 3);
+  for (int i = 0; i < 6; ++i) {
+    const fui::Rect cellBox = fui::makeRect(static_cast<int16_t>(body.x + (i % 3) * colWidth),
+                                            static_cast<int16_t>(y + (i / 3) * 58), colWidth, 58);
+    profileCell(screen, cellBox, values[i], labels[i]);
+  }
+  y = static_cast<int16_t>(y + 2 * 58 + 10);
+
+  int earned = 0;
+  for (int i = 0; i < model.achievementCount; ++i) {
+    if (model.achievements[i].earned) ++earned;
+  }
+  char earnedLabel[24];
+  std::snprintf(earnedLabel, sizeof(earnedLabel), "%d/%d", earned, model.achievementCount);
+  sectionLabel(screen, y, "ACHIEVEMENTS", earnedLabel);
+  y = static_cast<int16_t>(y + kSectionLabelHeight + 7);
+
+  // Earned is solid ink with the label knocked out; locked is the outline and
+  // its progress. Two across, so all ten sit on the one screen.
+  constexpr int16_t kRowHeight = 44;
+  const int16_t achWidth = static_cast<int16_t>((body.width - toybox::kGutter) / 2);
+  for (int i = 0; i < model.achievementCount && i < kMaxAchievements; ++i) {
+    const AchievementRow& row = model.achievements[i];
+    const fui::Rect box = fui::makeRect(static_cast<int16_t>(body.x + (i % 2) * (achWidth + toybox::kGutter)),
+                                        static_cast<int16_t>(y + (i / 2) * (kRowHeight + 6)), achWidth, kRowHeight);
+    if (row.earned) {
+      screen.target().fill(box, kInk);
+    } else {
+      screen.target().stroke(box, kInk, toybox::kHairline);
+    }
+    const fui::Color ink = row.earned ? fui::Color::White : fui::Color::Black;
+    screen.target().text(
+        toybox::inkCentred(fui::makeRect(static_cast<int16_t>(box.x + 10), box.y,
+                                         static_cast<int16_t>(box.width - 10 - 70), kRowHeight),
+                           toybox::kTileCut),
+        row.label != nullptr ? row.label : "", styleOf(toybox::kTileFont, fui::TextAlign::Left, ink));
+    char progress[24];
+    std::snprintf(progress, sizeof(progress), "%d/%d", row.progress, row.target);
+    screen.target().text(
+        toybox::inkCentred(fui::makeRect(static_cast<int16_t>(box.right() - 70), box.y, 62, kRowHeight),
+                           toybox::kTileCut),
+        progress, styleOf(toybox::kTileFont, fui::TextAlign::Right, ink));
   }
 }
 

@@ -8,7 +8,7 @@ built, and the things the code will not tell a reader.
 
 - **On the shelf** as READING STATS, the last row of the Apps folder (appended,
   so no row moved under a thumb that knew where it was).
-- **One screen**, top to bottom: this week's reading time as the headline
+- **The main screen**, top to bottom: this week's reading time as the headline
   (Sunday through today, the week the fork's other calendars use), the current
   daily streak beside THIS WEEK, a rule, then two weeks of minutes a day as a
   bracketed bar chart, then the books finished this year, newest first, each
@@ -18,9 +18,18 @@ built, and the things the code will not tell a reader.
   solid and last week's dithered, so the headline points at the bars it adds
   up. Today's day letter is knocked out of a black square.
 - **The finished list** shows as many rows as the screen holds. When the year
-  has more, the last row becomes ALL N BOOKS, which opens the whole year a page
-  at a time: the side keys or a vertical swipe step a page, the band says 2/3,
-  nothing wraps, and Back returns to the main screen.
+  has more, ALL N BOOKS at the foot opens the whole year a page at a time: the
+  side keys or a vertical swipe step a page, the band says 2/3, nothing wraps,
+  and Back returns to the main screen.
+- **Analytics**, the other door at the foot (or the Down key, or a swipe up;
+  Back, Up or a swipe down returns): the last 26 weeks as a heatmap -- a column
+  a week, Sunday at the top, five grays for 0 / under 15 / under 30 / under 60 /
+  60+ minutes, month names over the columns they start, today outlined -- then
+  the tally window's totals (hours in 1000 days, active days, best day, current
+  and longest streak, books finished this year) and ten achievements derived
+  from them (streaks of 7/30/100 days by the longest run, 10/50/100 hours,
+  5/12/25 books this year, a 60-minute day), earned solid and locked outlined
+  with their progress. Nothing new is stored; it is all read off the tally.
 - **No yearly goal**, nothing on Home or the sleep screen, nothing in the
   reader's own screens. Those were decided against for this version.
 
@@ -100,7 +109,11 @@ ended (`Tally::settledBefore`), with three days of slack for a record a move
 west wrote out of order. A reader with a ten-day streak reads about three weeks
 back however many years the file holds; only a streak itself as long as the
 window reads the window. The finished file is a few KB a year and is read
-whole.
+whole. Analytics is the one screen that needs the whole window, so first
+opening it re-reads the sessions back to the window's edge into a fresh tally
+(24 bytes a session in 192-byte chunks; five sessions a day for the window is
+about 120KB once per visit) and the fuller tally stays for the visit -- the
+main screen's numbers and opening cost are unchanged.
 
 ## The rules
 
@@ -112,6 +125,9 @@ whole.
 - **This week**: Sunday through today.
 - **Finished this year**: the calendar year of today, one row per book, newest
   first.
+- **Analytics totals** cover the tally's thousand-day window and say so (IN
+  1000 DAYS); an active day is any day with reading in it, and a streak
+  achievement is earned by the longest run in the window, so it stays earned.
 
 ## Titles
 
@@ -154,7 +170,8 @@ fourteen days early in a week and could not fit its labels.
   a time-zone change, the streak, the week, the yearly list, the torn and
   corrupt files, the title cleaner; the titles in the real ubuntu cuts; and the
   seam, held to one call.
-- `host-tests/ui`: what the screens draw and make tappable -- the door, the
-  first run, the missing clock, the paging, the chart's numbers.
+- `host-tests/ui`: what the screens draw and make tappable -- the doors, the
+  first run, the missing clock, the paging, the chart's numbers, the heatmap,
+  the totals and the achievements.
 - `scripts_local/shoot-readingstats.sh <real|few|empty> <theme> <out>` seeds the
   simulator card through the same encoder and photographs the app.

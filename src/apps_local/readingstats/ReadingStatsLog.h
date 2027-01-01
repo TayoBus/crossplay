@@ -43,6 +43,9 @@ bool localToday(int32_t& day);
 
 // Both files into `tally`. Missing files are an empty history, not an error.
 void loadTally(Tally& tally);
+// The same, reading the tally's whole window instead of stopping once the
+// main screen is settled. For the analytics screen, into a fresh tally.
+void loadTallyFull(Tally& tally);
 
 // What the Minimal/Dashboard home and sleep screens show, aggregated from the
 // same two files in one pass. Days are local day numbers (ReadingStatsCore.h);

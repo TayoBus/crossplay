@@ -169,18 +169,28 @@ bool localToday(int32_t& day) {
   return true;
 }
 
-void loadTally(Tally& tally) {
+namespace {
+
+void loadTallyWindow(Tally& tally, const bool fullWindow) {
   HalFile sessions;
   HalFile finished;
   const bool haveSessions = Storage.exists(kSessionsPath) && Storage.openFileForRead(kTag, kSessionsPath, sessions);
   const bool haveFinished = Storage.exists(kFinishedPath) && Storage.openFileForRead(kTag, kFinishedPath, finished);
   HalByteFile sessionBytes(sessions);
   HalByteFile finishedBytes(finished);
-  const int read = load(tally, haveSessions ? &sessionBytes : nullptr, haveFinished ? &finishedBytes : nullptr);
-  LOG_INF(kTag, "loaded today=%ld sessions=%s finished=%s records=%d streak=%d week=%lus books=%u",
+  const int read =
+      load(tally, haveSessions ? &sessionBytes : nullptr, haveFinished ? &finishedBytes : nullptr, fullWindow);
+  LOG_INF(kTag, "loaded today=%ld sessions=%s finished=%s records=%d streak=%d week=%lus books=%u full=%d",
           static_cast<long>(tally.today()), haveSessions ? "yes" : "none", haveFinished ? "yes" : "none", read,
-          tally.streak(), static_cast<unsigned long>(tally.weekSeconds()), static_cast<unsigned>(tally.books().size()));
+          tally.streak(), static_cast<unsigned long>(tally.weekSeconds()), static_cast<unsigned>(tally.books().size()),
+          fullWindow ? 1 : 0);
 }
+
+}  // namespace
+
+void loadTally(Tally& tally) { loadTallyWindow(tally, false); }
+
+void loadTallyFull(Tally& tally) { loadTallyWindow(tally, true); }
 
 HomeStats loadHomeStats(const std::string& bookPath) {
   HomeStats stats;

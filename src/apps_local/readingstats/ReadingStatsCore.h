@@ -264,12 +264,76 @@ class Tally {
 };
 
 // Read both files into `tally`; returns how many valid records were read.
-int load(Tally& tally, ByteFile* sessions, ByteFile* finished);
+// The default read stops once settledBefore() says the main screen cannot
+// change, which keeps opening the app quick however long the history is.
+// `fullWindow` instead reads back to the edge of the tally's window: the
+// analytics screen needs every day it totals, and it asks for this only when
+// it is first opened, into a fresh tally, so the main screen's cost and
+// numbers are exactly what they were. The scan is 24 bytes a session in
+// 192-byte chunks, so even five sessions a day for the whole window is
+// about 5,000 records / 120KB / 625 chunk reads, once per visit.
+int load(Tally& tally, ByteFile* sessions, ByteFile* finished, bool fullWindow = false);
+
+// --- Analytics ---------------------------------------------------------------
+// Everything below is derived from the tally the app already holds: no new
+// file, no new record, nothing written. Totals and achievements cover the
+// tally's whole window (kStreakWindow days, books this year as books() has
+// them); the heatmap shows the last kHeatmapWeeks of it.
+
+constexpr int kHeatmapWeeks = 26;
+constexpr int kHeatmapDays = kHeatmapWeeks * 7;
+
+// The Sunday the heatmap's first column starts on: the current week is the
+// last column, so today sits in it and the days after today are still blank.
+constexpr int32_t heatmapStartDay(const int32_t today, const int todayWeekday) {
+  return today - todayWeekday - (kHeatmapWeeks - 1) * 7;
+}
+
+// A day's heat, 0..4: nothing, under 15 minutes, under 30, under 60, an hour
+// or more. Any reading at all heats the cell, even under the minute the
+// streak counts.
+constexpr int heatLevel(const uint32_t seconds) {
+  if (seconds == 0) return 0;
+  if (seconds < 15 * 60) return 1;
+  if (seconds < 30 * 60) return 2;
+  if (seconds < 60 * 60) return 3;
+  return 4;
+}
+
+struct Analytics {
+  uint32_t windowSeconds = 0;  // the whole tally window
+  int activeDays = 0;          // days with any reading in it
+  uint32_t bestDaySeconds = 0;
+  int32_t bestDay = 0;  // meaningful only while bestDaySeconds > 0
+  int currentStreak = 0;
+  int longestStreak = 0;  // in the window, so an earned streak stays earned
+  int booksThisYear = 0;
+};
+
+Analytics analyze(const Tally& tally);
+
+enum class AchievementKind { Streak, Hours, Books, BigDay };
+
+struct Achievement {
+  AchievementKind kind;
+  const char* label;  // Jersey caps, the app's own words
+  int target;
+  int progress;  // in the kind's unit, capped at target
+  bool earned;
+};
+
+constexpr int kAchievementCount = 10;
+// The ten, derived from `analytics`: streaks by the longest run, hours by the
+// window total, books by this year, the big day by the best day. Writes
+// kAchievementCount entries into `out`.
+void achievements(const Analytics& analytics, Achievement out[kAchievementCount]);
 
 // --- Words -------------------------------------------------------------------
 
 // "12 MAR"
 void formatDay(int32_t day, char* out, size_t size);
+// "MAR" for a month 1..12, for the heatmap's column labels.
+const char* monthName(int month);
 // "S" for Sunday ... the chart's column letters.
 char weekdayLetter(int32_t day);
 

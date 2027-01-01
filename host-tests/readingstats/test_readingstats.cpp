@@ -626,6 +626,121 @@ void testTitles() {
   CHECK(cleanTitle(exact.c_str(), nullptr) == exact);
 }
 
+// --- Analytics -------------------------------------------------------------
+
+void testHeatLevelsAndWindow() {
+  CHECK(heatLevel(0) == 0);
+  CHECK(heatLevel(1) == 1);
+  CHECK(heatLevel(15 * 60 - 1) == 1);
+  CHECK(heatLevel(15 * 60) == 2);
+  CHECK(heatLevel(30 * 60 - 1) == 2);
+  CHECK(heatLevel(30 * 60) == 3);
+  CHECK(heatLevel(60 * 60 - 1) == 3);
+  CHECK(heatLevel(60 * 60) == 4);
+  CHECK(heatLevel(23 * 3600) == 4);
+
+  const int32_t today = daysFromCivil(2026, 11, 18);  // a Wednesday
+  const int32_t start = heatmapStartDay(today, weekday(today));
+  CHECK(weekday(start) == 0);                 // the first column is a Sunday
+  CHECK(today - start == 25 * 7 + 3);         // today is in the last column
+  CHECK(start + kHeatmapDays - 1 > today);    // and its week is not over
+  CHECK(std::string(monthName(1)) == "JAN");
+  CHECK(std::string(monthName(12)) == "DEC");
+}
+
+void testAnalyticsAndAchievements() {
+  const int32_t today = daysFromCivil(2026, 11, 18);
+  Tally tally(today);
+  const auto add = [&tally](const int32_t day, const uint32_t seconds) {
+    Session s;
+    s.day = day;
+    s.seconds = seconds;
+    tally.addSession(s);
+  };
+  // An eight-day run last month, its best day 90 minutes; a two-day current
+  // streak; and two older days the settled main-screen read would never see.
+  for (int i = 0; i < 8; ++i) add(today - 27 + i, i == 3 ? 5400 : 3600);
+  add(today - 1, 1800);
+  add(today, 1800);
+  add(today - 400, 7200);
+  add(today - 999, 1800);   // the window's edge still counts
+  add(today - 1000, 7200);  // past it does not
+  for (uint32_t book = 1; book <= 5; ++book) {
+    Finished f;
+    f.day = daysFromCivil(2026, 1, static_cast<int>(book));
+    f.book = book;
+    std::snprintf(f.title, sizeof(f.title), "Book %u", book);
+    tally.addFinished(f);
+  }
+  tally.settle();
+
+  const Analytics a = analyze(tally);
+  CHECK(a.windowSeconds == 30600 + 3600 + 7200 + 1800);
+  CHECK(a.activeDays == 12);
+  CHECK(a.bestDaySeconds == 7200);
+  CHECK(a.bestDay == today - 400);  // the first day to reach the best total
+  CHECK(a.currentStreak == 2);
+  CHECK(a.longestStreak == 8);
+  CHECK(a.booksThisYear == 5);
+
+  Achievement out[kAchievementCount];
+  achievements(a, out);
+  CHECK(std::string(out[0].label) == "7 DAY STREAK" && out[0].earned && out[0].progress == 7);
+  CHECK(!out[1].earned && out[1].progress == 8 && out[1].target == 30);
+  CHECK(!out[2].earned && out[2].progress == 8);
+  CHECK(out[3].earned && out[3].progress == 10);   // 12 hours in the window
+  CHECK(!out[4].earned && out[4].progress == 12);
+  CHECK(!out[5].earned && out[5].progress == 12);
+  CHECK(out[6].earned && out[6].progress == 5);
+  CHECK(!out[7].earned && out[7].progress == 5);
+  CHECK(!out[8].earned && out[8].progress == 5);
+  CHECK(out[9].earned && out[9].progress == 60);  // capped at the target
+
+  // Nothing recorded: zeroes, and every achievement locked at no progress.
+  const Analytics empty = analyze(Tally(today));
+  CHECK(empty.windowSeconds == 0 && empty.activeDays == 0 && empty.bestDaySeconds == 0);
+  CHECK(empty.currentStreak == 0 && empty.longestStreak == 0 && empty.booksThisYear == 0);
+  achievements(empty, out);
+  bool allLocked = true;
+  for (const Achievement& row : out) allLocked = allLocked && !row.earned && row.progress == 0;
+  CHECK(allLocked);
+}
+
+// The main screen's read stops once settled and misses old history by design;
+// the analytics read takes the whole window, and still stops at its edge.
+void testLoadFullWindow() {
+  const int32_t today = daysFromCivil(2026, 11, 18);
+  VectorFile file;
+  const auto append = [&file](const int32_t day, const uint32_t seconds) {
+    Session s;
+    s.day = day;
+    s.seconds = seconds;
+    return appendSession(file, s);
+  };
+  bool ok = true;
+  for (int i = 0; i < 5; ++i) ok = append(today - 1500 + i, 3600) && ok;  // ancient, past the window
+  ok = append(today - 1005, 3600) && ok;                                  // just past the edge
+  ok = append(today - 400, 7200) && ok;                                   // in the window, long settled
+  ok = append(today - 30, 600) && ok;
+  ok = append(today - 1, 1800) && ok;
+  ok = append(today, 1800) && ok;
+  CHECK(ok);
+
+  Tally settled(today);
+  load(settled, &file, nullptr);
+  CHECK(settled.secondsOn(today - 400) == 0);  // truncated, as the main screen wants
+  CHECK(settled.streak() == 2);
+
+  Tally full(today);
+  const int read = load(full, &file, nullptr, true);
+  CHECK(full.secondsOn(today - 400) == 7200);
+  CHECK(full.streak() == settled.streak());
+  CHECK(full.weekSeconds() == settled.weekSeconds());
+  CHECK(analyze(full).windowSeconds == 7200 + 600 + 1800 + 1800);
+  // It stopped at the window's edge: the five ancient records were not read.
+  CHECK(read == 5);
+}
+
 // --- Words ---------------------------------------------------------------
 
 void testWords() {
@@ -651,6 +766,9 @@ int main() {
   testTornAndCorruptFiles();
   testLoadStopsOnceSettled();
   testFinishedThisYear();
+  testHeatLevelsAndWindow();
+  testAnalyticsAndAchievements();
+  testLoadFullWindow();
   testTitles();
   testWords();
 

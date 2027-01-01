@@ -194,6 +194,39 @@ Screens everyScreen() {
     rstatsui::drawTitles(second, titles);
     measureRuns(second, out, "the books page");
   }
+
+  // Analytics at its widest: a thousand full days, a near-day best, streaks
+  // at the cap, and every achievement label with its widest progress.
+  const rstatsui::AchievementRow rows[] = {
+      {"7 DAY STREAK", 7, 7, true},     {"30 DAY STREAK", 30, 30, true}, {"100 DAY STREAK", 100, 100, true},
+      {"10 HOURS", 10, 10, true},       {"50 HOURS", 50, 50, true},      {"100 HOURS", 100, 100, true},
+      {"5 BOOKS", 5, 5, true},          {"12 BOOKS", 12, 12, true},      {"25 BOOKS", 25, 25, true},
+      {"60 MIN DAY", 60, 60, true},
+  };
+  rstatsui::AnalyticsModel analytics;
+  analytics.year = 2026;
+  for (int i = 0; i < rstatsui::kHeatWeeks * 7; ++i) analytics.level[i] = static_cast<uint8_t>(i % 5);
+  analytics.todayCell = rstatsui::kHeatWeeks * 7 - 1;
+  std::snprintf(analytics.month[0], sizeof(analytics.month[0]), "SEP");
+  std::snprintf(analytics.month[25], sizeof(analytics.month[25]), "MAR");
+  analytics.windowSeconds = 1000u * 86400u;
+  analytics.activeDays = 1000;
+  analytics.bestDaySeconds = 23 * 3600 + 59 * 60;
+  std::snprintf(analytics.bestDay, sizeof(analytics.bestDay), "28 SEP");
+  analytics.currentStreak = readingstats::kStreakWindow - 1;
+  analytics.longestStreak = readingstats::kStreakWindow;
+  analytics.booksThisYear = 400;
+  analytics.achievements = rows;
+  analytics.achievementCount = 10;
+  {
+    fitted::RealTarget first(jersey);
+    toybox::Interactions interactions;
+    const fui::InputSnapshot noInput{};
+    toybox::Frame frame(first, device(), noInput, interactions);
+    toybox::Screen screen(frame, toybox::themeTokens());
+    rstatsui::buildAnalytics(screen, analytics);
+    measureRuns(first, out, "the analytics screen at its widest");
+  }
   return out;
 }
 

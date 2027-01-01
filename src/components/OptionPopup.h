@@ -311,7 +311,9 @@ class OptionPopup {
 
  private:
   // Bound the option array and touch table; +1 slot for the chrome guard.
-  static constexpr int MAX_OPTIONS = 16;
+  // Must cover the longest enum list shown here (sleep screens: 17 modes);
+  // anything past the cap is silently truncated from the picker.
+  static constexpr int MAX_OPTIONS = 32;
   static constexpr size_t INTERACTION_CAPACITY = MAX_OPTIONS + 1;
   static constexpr freeink::ui::ActionId ACTION_OPTION = 1;
   static constexpr freeink::ui::ActionId ACTION_CHROME = 2;

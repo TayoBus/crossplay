@@ -65,7 +65,7 @@ namespace paintclock {
 //
 // Capacity is a template parameter because the three users want three sizes:
 // toybox screens 24, KeyboardEntryActivity 48 (a 5-row EN layout registers 41
-// keys), OptionPopup 17. Sizing them all to the largest would cost every
+// keys), OptionPopup 33. Sizing them all to the largest would cost every
 // toybox screen the keyboard's table.
 template <size_t Capacity>
 class RevealedInteractions {

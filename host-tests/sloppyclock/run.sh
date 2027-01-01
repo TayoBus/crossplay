@@ -49,6 +49,14 @@ settings_list = open("src/SettingsList.cpp").read()
 check("values[CrossPointSettings::SLOPPY_CLOCK_SLEEP] = StrId::STR_SLEEP_SLOPPY_CLOCK;" in settings_list,
       "SettingsList labels the mode")
 
+# The picker is OptionPopup, which silently truncates its list at
+# MAX_OPTIONS: at 16 the 17th mode (Sloppy Clock) never appeared on device
+# even though SettingsList labelled it. The cap must cover every mode.
+popup = open("src/components/OptionPopup.h").read()
+cap = re.search(r"MAX_OPTIONS = (\d+)", popup)
+check(cap is not None and int(cap.group(1)) >= 17,
+      "OptionPopup MAX_OPTIONS covers all 17 sleep modes incl. Sloppy Clock at index 16")
+
 for yaml in ("lib/I18n/translations/english.yaml", "lib/I18n/translations/indonesia.yaml"):
     check(re.search(r"^STR_SLEEP_SLOPPY_CLOCK: ", open(yaml).read(), re.M) is not None,
           yaml + " names the mode")

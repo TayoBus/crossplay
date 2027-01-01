@@ -129,6 +129,21 @@ void testDisplayHour() {
   check(evening.hour == 9 && evening.pm && evening.blankLeading, "12h evening is 9 PM");
 }
 
+void testSquiggleTerminates() {
+  // Regression: the squiggle loop once bounded x by prevX + textW while
+  // advancing prevX, an infinite loop that hung sleep entry (white screen,
+  // dead input). The step count must be finite and cover the text width.
+  check(sloppyclock::squiggleSteps(0) == 0, "no text, no squiggle");
+  check(sloppyclock::squiggleSteps(-5) == 0, "negative width, no squiggle");
+  check(sloppyclock::squiggleSteps(11) == 0, "narrower than one segment");
+  check(sloppyclock::squiggleSteps(12) == 1, "one segment per 12px");
+  const int widths[] = {60, 120, 200, 480};
+  for (const int textW : widths) {
+    const int steps = sloppyclock::squiggleSteps(textW);
+    check(steps > 0 && steps * 12 <= textW && (steps + 1) * 12 > textW, "steps cover the width and stop");
+  }
+}
+
 }  // namespace
 
 int main() {
@@ -138,6 +153,7 @@ int main() {
   testTransformedPointsStayNearTheirBox();
   testLayoutFitsPortraitAndLandscape();
   testDisplayHour();
+  testSquiggleTerminates();
   std::printf("%s %d checks, %d failed\n", failures == 0 ? "PASS" : "FAIL", checks, failures);
   return failures == 0 ? 0 : 1;
 }

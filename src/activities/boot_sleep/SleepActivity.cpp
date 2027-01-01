@@ -1327,10 +1327,13 @@ void SleepActivity::renderSloppyClockSleepScreen() const {
   // A seeded squiggle under the date, in the same hand as the digits.
   const int textW = renderer.getTextWidth(UI_12_FONT_ID, dateLine, EpdFontFamily::BOLD);
   const int squiggleY = dateY + 16;
-  int prevX = (screenW - textW) / 2;
+  const int startX = (screenW - textW) / 2;
+  int prevX = startX;
   int prevY = squiggleY + sloppyclock::jitterFor(seed, 10).dy / 2;
-  for (int x = prevX + 12; x <= prevX + textW; x += 12) {
-    const int y = squiggleY + sloppyclock::jitterFor(seed, 10 + (x - prevX) / 12).dy / 2;
+  const int steps = sloppyclock::squiggleSteps(textW);
+  for (int i = 1; i <= steps; i++) {
+    const int x = startX + i * 12;
+    const int y = squiggleY + sloppyclock::jitterFor(seed, 10 + i).dy / 2;
     renderer.drawLine(prevX, prevY, x, y, 3, true);
     prevX = x;
     prevY = y;

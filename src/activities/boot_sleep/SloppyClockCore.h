@@ -202,6 +202,12 @@ inline Layout layoutFor(const int screenW, const int screenH) {
   return layout;
 }
 
+// Segments in the date-line squiggle: one per 12px of text width. Bounded by
+// construction -- the renderer loops this count, never a moving x bound (the
+// first version compared x against prevX + textW while advancing prevX, so
+// the bound ran away at the same speed and sleep never finished).
+inline int squiggleSteps(const int textW) { return textW > 0 ? textW / 12 : 0; }
+
 struct DisplayHour {
   int hour;          // what the two hour slots show, 0-23 or 1-12
   bool pm;           // 12-hour mode only
